@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { Sheet } from './Sheet';
 import { Button } from './Button';
+import { useSay } from '@/delight/prefs';
 
 type Tone = 'default' | 'danger';
 
@@ -41,6 +42,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
   const [reason, setReason] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
+  const say = useSay();
 
   // Only one dialog shows at a time. If a second is requested while one is pending, the first is
   // answered "no" rather than left hanging forever.
@@ -107,14 +109,14 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
             {needsReason && (
               <label className="mt-5 block">
                 <span className="mb-1.5 block text-sm font-bold text-ink-800">
-                  {(options as ReasonOptions).label ?? 'Reason'} <span className="text-magenta-600">*</span>
+                  {(options as ReasonOptions).label ?? say('Reason', 'Dahilan')} <span className="text-magenta-600">*</span>
                 </span>
                 <textarea
                   autoFocus
                   rows={3}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder={(options as ReasonOptions).placeholder ?? 'This is kept in the audit log.'}
+                  placeholder={(options as ReasonOptions).placeholder ?? say('This is kept in the audit log.', 'Itatago ito sa audit log.')}
                   className="control resize-none"
                 />
               </label>
@@ -122,14 +124,14 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
 
             <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
               <Button variant="ghost" onClick={() => settle(false)}>
-                {options.cancelLabel ?? 'Never mind'}
+                {options.cancelLabel ?? say('Never mind', 'Huwag na')}
               </Button>
               <Button
                 variant={danger ? 'danger' : 'primary'}
                 onClick={() => settle(true)}
                 disabled={needsReason && !reason.trim()}
               >
-                {options.confirmLabel ?? 'Confirm'}
+                {options.confirmLabel ?? say('Confirm', 'I-confirm')}
               </Button>
             </div>
           </div>
@@ -151,7 +153,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
             <span className="min-w-0 flex-1">{t.message}</span>
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={say('Dismiss', 'Isara')}
               onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}
               className="rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white"
             >

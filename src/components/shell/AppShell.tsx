@@ -10,6 +10,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { AccountSheet } from './AccountSheet';
 import { InstallBanner } from '@/pwa/InstallPrompt';
 import { useOnline } from '@/pwa/useOnline';
+import { useSay } from '@/delight/prefs';
 
 export type ShellNavItem = {
   to: string;
@@ -58,6 +59,7 @@ export function AppShell({
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const online = useOnline();
+  const say = useSay();
 
   const maxTabs = create ? 4 : 5;
   const overflow = navItems.length > maxTabs;
@@ -70,7 +72,7 @@ export function AppShell({
   const leftTabs = create ? tabs.slice(0, half) : tabs;
   const rightTabs = create ? tabs.slice(half) : [];
 
-  const name = profile?.full_name ?? 'Account';
+  const name = profile?.full_name ?? say('Account', 'Account');
 
   const tab = (item: ShellNavItem) => (
     <NavLink
@@ -158,7 +160,7 @@ export function AppShell({
               <Logo size="h-10" />
             </Link>
             <LanguageToggle className="mr-2" />
-            <button type="button" onClick={() => setAccountOpen(true)} aria-label="Account" className="rounded-full active:scale-95">
+            <button type="button" onClick={() => setAccountOpen(true)} aria-label={say('Account', 'Account')} className="rounded-full active:scale-95">
               <Avatar name={name} className="h-9 w-9 text-xs" />
             </button>
           </div>
@@ -167,7 +169,8 @@ export function AppShell({
 
       {!online && (
         <div role="status" className="flex items-center justify-center gap-2 bg-ink-950 px-5 py-2.5 text-center text-sm font-bold text-white">
-          <WifiOff className="h-4 w-4 text-sun-300" /> You&apos;re offline. Changes can&apos;t be saved until you reconnect.
+          <WifiOff className="h-4 w-4 text-sun-300" />{' '}
+          {say("You're offline. Changes can't be saved until you reconnect.", 'Offline ka. Hindi pa mase-save ang changes hangga’t hindi ka ulit naka-connect.')}
         </div>
       )}
 
@@ -179,7 +182,7 @@ export function AppShell({
       </main>
 
       {/* ---------- Phone tab bar ---------- */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 rounded-t-[1.75rem] bg-white shadow-nav lg:hidden" aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-40 rounded-t-[1.75rem] bg-white shadow-nav lg:hidden" aria-label={say('Main', 'Main')}>
         <div className="relative flex h-[var(--tabbar-h)] items-start px-2">
           {leftTabs.map(tab)}
           {create && (
@@ -205,7 +208,7 @@ export function AppShell({
                 <MoreHorizontal className="h-[1.35rem] w-[1.35rem]" />
                 <CountBadge count={moreCount} className="absolute -top-1 right-1.5" />
               </span>
-              More
+              {say('More', 'Iba pa')}
             </button>
           )}
         </div>
@@ -215,7 +218,7 @@ export function AppShell({
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} size="sm" labelledBy="more-title">
         <div className="px-4 pb-5 pt-5">
           <h2 id="more-title" className="px-2 pb-3 text-2xl text-ink-950">
-            More
+            {say('More', 'Iba pa')}
           </h2>
           {more.map((item) => (
             <NavLink

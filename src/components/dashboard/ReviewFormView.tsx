@@ -5,6 +5,8 @@ import { Field, Segmented, TextAreaField } from '@/components/ui/Field';
 import { StarInput } from '@/components/ui/bits';
 import { FormError } from '@/components/ui/states';
 import { isValidRating } from '@/lib/validation';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 /**
  * The review form both marketplaces share. The caller supplies only what
@@ -23,6 +25,8 @@ export function ReviewFormView({
   onSave: (input: { rating: number; comment?: string; wouldWorkAgain: boolean }) => Promise<unknown>;
   onSubmitted: () => void;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [wouldWorkAgain, setWouldWorkAgain] = useState<boolean | null>(null);
@@ -32,11 +36,11 @@ export function ReviewFormView({
   async function handleSubmit() {
     setError(null);
     if (!isValidRating(rating)) {
-      setError('Choose a rating from 1 to 5.');
+      setError(say('Choose a rating from 1 to 5.', 'Pumili ng rating mula 1 hanggang 5.'));
       return;
     }
     if (wouldWorkAgain === null) {
-      setError(`Let us know if you would work with this ${subject} again.`);
+      setError(say(`Let us know if you would work with this ${subject} again.`, `Sabihin mo kung gusto mo ulit makatrabaho ang ${subject} na ito.`));
       return;
     }
     setSubmitting(true);
@@ -44,7 +48,7 @@ export function ReviewFormView({
       await onSave({ rating, comment: comment || undefined, wouldWorkAgain });
       onSubmitted();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not submit your review. Please try again.');
+      setError(e instanceof Error ? e.message : say('Could not submit your review. Please try again.', 'Hindi ma-submit ang review mo. Subukan ulit.'));
     } finally {
       setSubmitting(false);
     }
@@ -52,25 +56,25 @@ export function ReviewFormView({
 
   return (
     <Card tone="sun">
-      <h2 className="text-2xl text-ink-950">Leave a review</h2>
-      <p className="mt-1 text-ink-700">Your {delivered} was delivered — how was your experience?</p>
+      <h2 className="text-2xl text-ink-950">{say('Leave a review', 'Mag-iwan ng review')}</h2>
+      <p className="mt-1 text-ink-700">{say(`Your ${delivered} was delivered — how was your experience?`, `Na-deliver na ang ${delivered} mo — kumusta ang experience mo?`)}</p>
 
       <div className="mt-5 space-y-5">
         <StarInput value={rating} onChange={setRating} />
-        <TextAreaField label="Comment (optional)" value={comment} onChange={setComment} placeholder="What went well? Anything that could improve?" />
-        <Field label="Would you work with them again?">
+        <TextAreaField label={say('Comment (optional)', 'Comment (opsyonal)')} value={comment} onChange={setComment} placeholder={say('What went well? Anything that could improve?', 'Ano ang maganda? May puwede pa bang i-improve?')} />
+        <Field label={say('Would you work with them again?', 'Gusto mo ba ulit silang makatrabaho?')}>
           <Segmented
             value={wouldWorkAgain}
             onChange={setWouldWorkAgain}
             options={[
-              { value: true, label: 'Yes' },
-              { value: false, label: 'No' },
+              { value: true, label: say('Yes', 'Oo') },
+              { value: false, label: say('No', 'Hindi') },
             ]}
           />
         </Field>
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button onClick={handleSubmit} loading={submitting}>
-          Submit review
+          {say('Submit review', 'I-submit ang review')}
         </Button>
       </div>
     </Card>

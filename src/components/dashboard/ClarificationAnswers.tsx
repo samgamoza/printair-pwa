@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Avatar, Badge } from '@/components/ui/bits';
 import { FormError } from '@/components/ui/states';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 export type ClarificationItem = {
   id: string;
@@ -36,6 +38,8 @@ export function ClarificationAnswers({
   /** e.g. 'printing partner' / 'designer' — used in the empty and helper copy. */
   askerNoun: string;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +57,7 @@ export function ClarificationAnswers({
       await onAnswer(id, text);
       setDrafts((d) => ({ ...d, [id]: '' }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send your reply.');
+      setError(e instanceof Error ? e.message : say('Could not send your reply.', 'Hindi maipadala ang reply mo.'));
     } finally {
       setBusyId(null);
     }
@@ -63,20 +67,22 @@ export function ClarificationAnswers({
     <Card>
       <CardTitle
         icon={<MessageCircleQuestion className="h-5 w-5 text-grape-600" />}
-        action={unanswered.length > 0 ? <Badge tone="magenta">{unanswered.length} waiting</Badge> : undefined}
+        action={unanswered.length > 0 ? <Badge tone="magenta">{say(`${unanswered.length} waiting`, `${unanswered.length} naghihintay`)}</Badge> : undefined}
       >
-        Questions from {askerNoun}s
+        {say(`Questions from ${askerNoun}s`, `Mga tanong mula sa ${askerNoun}s`)}
       </CardTitle>
       {unanswered.length > 0 && (
         <p className="mt-1.5 text-sm text-ink-600">
-          {unanswered.length} {unanswered.length === 1 ? 'question is' : 'questions are'} waiting on you. Answering usually means a
-          faster, more accurate quote.
+          {say(
+            `${unanswered.length} ${unanswered.length === 1 ? 'question is' : 'questions are'} waiting on you. Answering usually means a faster, more accurate quote.`,
+            `${unanswered.length} tanong ang naghihintay sa sagot mo. Kapag sumagot ka, kadalasan mas mabilis at mas tama ang quote.`,
+          )}
         </p>
       )}
 
       {error && (
         <div className="mt-4">
-          <FormError>{error}</FormError>
+          <FormError>{sayMsg(error)}</FormError>
         </div>
       )}
 
@@ -96,7 +102,7 @@ export function ClarificationAnswers({
             {item.answer ? (
               <div className="mt-2.5 flex justify-end">
                 <p className="max-w-[85%] rounded-3xl rounded-tr-md bg-ink-950 px-4 py-2.5 text-white">
-                  <span className="sr-only">You replied: </span>
+                  <span className="sr-only">{say('You replied: ', 'Sagot mo: ')}</span>
                   {item.answer}
                 </p>
               </div>
@@ -106,8 +112,8 @@ export function ClarificationAnswers({
                   value={drafts[item.id] ?? ''}
                   onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
                   rows={2}
-                  placeholder="Your reply…"
-                  aria-label={`Reply to ${item.askerName}`}
+                  placeholder={say('Your reply…', 'Ang reply mo…')}
+                  aria-label={say(`Reply to ${item.askerName}`, `Sagutin si ${item.askerName}`)}
                   className="control resize-none"
                 />
                 <Button
@@ -119,7 +125,7 @@ export function ClarificationAnswers({
                   disabled={!(drafts[item.id] ?? '').trim()}
                   icon={<Send className="h-4 w-4" />}
                 >
-                  Send reply
+                  {say('Send reply', 'Ipadala ang reply')}
                 </Button>
               </div>
             )}

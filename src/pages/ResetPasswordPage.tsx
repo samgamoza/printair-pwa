@@ -8,6 +8,7 @@ import { FormError } from '@/components/ui/states';
 import { resetPassword } from '@/lib/api/auth';
 import { isSecurePassword, MIN_PASSWORD_LENGTH } from '@/lib/validation';
 import { supabase } from '@/lib/api/client';
+import { useSay } from '@/delight/prefs';
 
 /**
  * Reached from the "reset your password" email link. Supabase puts a
@@ -24,6 +25,7 @@ import { supabase } from '@/lib/api/client';
  */
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
+  const say = useSay();
   const [ready, setReady] = useState(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -54,11 +56,11 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError(null);
     if (!isSecurePassword(password)) {
-      setError(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(say(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`, `Gumamit ng password na may at least ${MIN_PASSWORD_LENGTH} characters.`));
       return;
     }
     if (password !== confirm) {
-      setError('Passwords do not match.');
+      setError(say('Passwords do not match.', 'Hindi magkapareho ang passwords.'));
       return;
     }
     setSubmitting(true);
@@ -66,7 +68,7 @@ export default function ResetPasswordPage() {
       await resetPassword(password);
       setDone(true);
     } catch {
-      setError('That reset link has expired. Request a new one and try again.');
+      setError(say('That reset link has expired. Request a new one and try again.', 'Expired na ang reset link na iyan. Humingi ng bago at subukan ulit.'));
     } finally {
       setSubmitting(false);
     }
@@ -88,10 +90,10 @@ export default function ResetPasswordPage() {
                 <Check className="h-9 w-9" strokeWidth={3} />
               </span>
             </span>
-            <h1 className="mt-6 text-3xl text-ink-950">Password updated</h1>
-            <p className="mt-2 text-ink-600">You can now sign in with your new password.</p>
+            <h1 className="mt-6 text-3xl text-ink-950">{say('Password updated', 'Na-update na ang password')}</h1>
+            <p className="mt-2 text-ink-600">{say('You can now sign in with your new password.', 'Puwede ka nang mag-log in gamit ang bagong password mo.')}</p>
             <Button variant="primary" size="lg" fullWidth className="mt-7" onClick={() => navigate('/')}>
-              Back to PrintAir
+              {say('Back to PrintAir', 'Bumalik sa PrintAir')}
             </Button>
           </div>
         ) : !ready ? (
@@ -99,22 +101,27 @@ export default function ResetPasswordPage() {
             <span className="mx-auto flex h-16 w-16 -rotate-6 items-center justify-center rounded-3xl bg-sun-200 text-ink-950">
               <Link2Off className="h-8 w-8" strokeWidth={1.75} />
             </span>
-            <h1 className="mt-6 text-3xl text-ink-950">This link is invalid or has expired.</h1>
-            <p className="mt-2 text-ink-600">Return home and request a new one.</p>
+            <h1 className="mt-6 text-3xl text-ink-950">{say('This link is invalid or has expired.', 'Invalid o expired na ang link na ito.')}</h1>
+            <p className="mt-2 text-ink-600">{say('Return home and request a new one.', 'Bumalik sa home at humingi ng bago.')}</p>
             <Button variant="primary" size="lg" fullWidth className="mt-7" onClick={() => navigate('/')}>
-              Return home
+              {say('Return home', 'Bumalik sa home')}
             </Button>
           </div>
         ) : (
           <>
-            <h1 className="text-3xl text-ink-950">Choose a new password</h1>
-            <p className="mt-2 text-ink-600">Use at least {MIN_PASSWORD_LENGTH} characters, then type it once more to be sure.</p>
+            <h1 className="text-3xl text-ink-950">{say('Choose a new password', 'Pumili ng bagong password')}</h1>
+            <p className="mt-2 text-ink-600">
+              {say(
+                `Use at least ${MIN_PASSWORD_LENGTH} characters, then type it once more to be sure.`,
+                `Gumamit ng at least ${MIN_PASSWORD_LENGTH} characters, tapos i-type ulit para sigurado.`,
+              )}
+            </p>
             <form className="mt-7 space-y-5" onSubmit={handleSubmit}>
-              <PasswordField label="New password" value={password} onChange={setPassword} />
-              <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} />
+              <PasswordField label={say('New password', 'Bagong password')} value={password} onChange={setPassword} />
+              <PasswordField label={say('Confirm new password', 'I-confirm ang bagong password')} value={confirm} onChange={setConfirm} />
               <FormError>{error}</FormError>
               <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-                Update password
+                {say('Update password', 'I-update ang password')}
               </Button>
             </form>
           </>

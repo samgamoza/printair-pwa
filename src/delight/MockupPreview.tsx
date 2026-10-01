@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSay } from './prefs';
 
 /**
  * "See it before you print it": drops the customer's logo or artwork onto simple drawings of a cup,
@@ -6,14 +7,15 @@ import { useEffect, useState } from 'react';
  * caption says so — and it all happens on the device: the file is never uploaded for this.
  */
 const PRODUCTS = [
-  { key: 'cup', label: 'Cup' },
-  { key: 'box', label: 'Box' },
-  { key: 'bag', label: 'Paper bag' },
+  { key: 'cup', label: 'Cup', labelTl: 'Cup' },
+  { key: 'box', label: 'Box', labelTl: 'Box' },
+  { key: 'bag', label: 'Paper bag', labelTl: 'Paper bag' },
 ] as const;
 type ProductKey = (typeof PRODUCTS)[number]['key'];
 
 export function MockupPreview({ file }: { file: File }) {
   const [product, setProduct] = useState<ProductKey>('cup');
+  const say = useSay();
   // Made inside the effect, not in useMemo: React runs effects twice while developing, and an address
   // that was revoked by the first clean-up would leave a broken picture.
   const [url, setUrl] = useState('');
@@ -26,8 +28,8 @@ export function MockupPreview({ file }: { file: File }) {
   return (
     <div className="rounded-3xl bg-ink-50 p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-bold text-ink-950">Preview on a product</p>
-        <div className="flex gap-1 rounded-full bg-white p-1 ring-1 ring-ink-900/10" role="tablist" aria-label="Product">
+        <p className="font-bold text-ink-950">{say('Preview on a product', 'Silipin sa product')}</p>
+        <div className="flex gap-1 rounded-full bg-white p-1 ring-1 ring-ink-900/10" role="tablist" aria-label={say('Product', 'Product')}>
           {PRODUCTS.map((p) => (
             <button
               key={p.key}
@@ -37,13 +39,13 @@ export function MockupPreview({ file }: { file: File }) {
               onClick={() => setProduct(p.key)}
               className={`min-h-8 rounded-full px-3 text-xs font-bold ${product === p.key ? 'bg-ink-950 text-white' : 'text-ink-600'}`}
             >
-              {p.label}
+              {say(p.label, p.labelTl)}
             </button>
           ))}
         </div>
       </div>
 
-      <svg viewBox="0 0 320 240" className="mt-3 w-full rounded-2xl bg-white" role="img" aria-label={`Your artwork on a ${product}`}>
+      <svg viewBox="0 0 320 240" className="mt-3 w-full rounded-2xl bg-white" role="img" aria-label={say(`Your artwork on a ${product}`, `Ang artwork mo sa ${product}`)}>
         <defs>
           <linearGradient id="mk-shade" x1="0" x2="1">
             <stop offset="0" stopColor="#000" stopOpacity=".10" />
@@ -88,7 +90,7 @@ export function MockupPreview({ file }: { file: File }) {
           </g>
         )}
       </svg>
-      <p className="mt-2 text-xs text-ink-500">Just for fun: a rough picture, not a print proof. Your printing partner confirms the real layout.</p>
+      <p className="mt-2 text-xs text-ink-500">{say('Just for fun: a rough picture, not a print proof. Your printing partner confirms the real layout.', 'Para lang sa fun: rough na picture ito, hindi print proof. Ang printing partner mo ang magko-confirm ng totoong layout.')}</p>
     </div>
   );
 }

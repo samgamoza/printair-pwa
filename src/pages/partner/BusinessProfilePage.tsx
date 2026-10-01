@@ -9,11 +9,16 @@ import { useDialogs } from '@/components/ui/dialogs';
 import { useAuth } from '@/contexts/AuthContext';
 import { updatePartnerProfile, getPartnerCapabilities, setPartnerCapabilities } from '@/lib/api/partner';
 import { validateBusinessProfile } from '@/lib/validation';
-import { CATEGORIES } from '@/data/catalog';
+import { CATEGORIES, catalogText } from '@/data/catalog';
+import { useSay, useVoice } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 const SERVICE_CATEGORIES = CATEGORIES.filter((c) => !c.isSpecial);
 
 export default function BusinessProfilePage() {
+  const say = useSay();
+  const sayMsg = useSayMsg();
+  const voice = useVoice();
   const { partnerProfile, refreshProfile } = useAuth();
   const [businessName, setBusinessName] = useState('');
   const [contactName, setContactName] = useState('');
@@ -75,9 +80,9 @@ export default function BusinessProfilePage() {
       await setPartnerCapabilities(partnerProfile.id, categories);
       await refreshProfile();
       setSaved(true);
-      toast('Profile saved');
+      toast(say('Profile saved', 'Na-save ang profile'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save your profile.');
+      setError(e instanceof Error ? e.message : say('Could not save your profile.', 'Hindi ma-save ang profile mo.'));
     } finally {
       setSaving(false);
     }
@@ -87,10 +92,10 @@ export default function BusinessProfilePage() {
 
   // Presentational only: mirrors the four things isProfileComplete() looks at, read from the form as it stands.
   const checklist = [
-    { label: 'Description', done: Boolean(description.trim()) },
-    { label: 'Turnaround', done: Boolean(turnaround.trim() && Number(turnaround)) },
-    { label: 'Categories', done: categories.length > 0 },
-    { label: 'Service areas', done: serviceAreas.split(',').some((a) => a.trim()) },
+    { label: 'Description', labelTl: 'Description', done: Boolean(description.trim()) },
+    { label: 'Turnaround', labelTl: 'Turnaround', done: Boolean(turnaround.trim() && Number(turnaround)) },
+    { label: 'Categories', labelTl: 'Categories', done: categories.length > 0 },
+    { label: 'Service areas', labelTl: 'Service areas', done: serviceAreas.split(',').some((a) => a.trim()) },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
   const allDone = doneCount === checklist.length;
@@ -98,13 +103,16 @@ export default function BusinessProfilePage() {
   return (
     <div className="max-w-2xl">
       <PageHeader
-        title="Business Profile"
-        subtitle="Customers see this when they view your profile. Better details mean better-matched opportunities."
+        title={say('Business Profile', 'Business Profile')}
+        subtitle={say(
+          'Customers see this when they view your profile. Better details mean better-matched opportunities.',
+          'Ito ang nakikita ng customers kapag tiningnan nila ang profile mo. Mas kumpletong details, mas swak na opportunities.',
+        )}
       />
 
       <Card tone={allDone ? 'leaf' : 'sun'} className="mb-5">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="font-display text-lg font-bold text-ink-950">{allDone ? 'Profile complete' : 'Finish your profile'}</p>
+          <p className="font-display text-lg font-bold text-ink-950">{allDone ? say('Profile complete', 'Kumpleto na ang profile') : say('Finish your profile', 'Tapusin ang profile mo')}</p>
           <p className="font-display text-2xl font-extrabold text-ink-950">
             {doneCount}/{checklist.length}
           </p>
@@ -112,7 +120,7 @@ export default function BusinessProfilePage() {
         <div
           className="mt-3 grid grid-cols-4 gap-1.5"
           role="progressbar"
-          aria-label="Profile completeness"
+          aria-label={say('Profile completeness', 'Gaano kakumpleto ang profile')}
           aria-valuemin={0}
           aria-valuemax={checklist.length}
           aria-valuenow={doneCount}
@@ -131,7 +139,7 @@ export default function BusinessProfilePage() {
               >
                 {c.done && <Check className="h-3 w-3" strokeWidth={3.5} />}
               </span>
-              {c.label}
+              {say(c.label, c.labelTl)}
             </li>
           ))}
         </ul>
@@ -140,59 +148,62 @@ export default function BusinessProfilePage() {
       <Card>
         <div className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-3">
-            <TextField label="Printing business name" value={businessName} onChange={setBusinessName} required />
-            <TextField label="Contact person" value={contactName} onChange={setContactName} required />
-            <TextField label="City" value={city} onChange={setCity} required />
+            <TextField label={say('Printing business name', 'Pangalan ng printing business')} value={businessName} onChange={setBusinessName} required />
+            <TextField label={say('Contact person', 'Contact person')} value={contactName} onChange={setContactName} required />
+            <TextField label={say('City', 'City')} value={city} onChange={setCity} required />
             <TextField
-              label="Typical turnaround (days)"
+              label={say('Typical turnaround (days)', 'Karaniwang turnaround (tagal ng paggawa, araw)')}
               type="number"
               inputMode="numeric"
               value={turnaround}
               onChange={setTurnaround}
-              placeholder="e.g. 10"
+              placeholder={say('e.g. 10', 'hal. 10')}
             />
           </div>
 
           <TextAreaField
-            label="Business description"
+            label={say('Business description', 'Description ng business')}
             value={description}
             onChange={setDescription}
             rows={3}
-            placeholder="Tell customers what makes your shop unique."
+            placeholder={say('Tell customers what makes your shop unique.', 'Sabihin sa customers kung ano ang espesyal sa shop mo.')}
           />
 
           <TextField
-            label="Service areas (comma-separated)"
+            label={say('Service areas (comma-separated)', 'Service areas (hiwalay sa comma)')}
             value={serviceAreas}
             onChange={setServiceAreas}
             placeholder="Metro Manila, Cavite, Laguna"
           />
           <TextField
-            label="Services / capabilities (comma-separated)"
+            label={say('Services / capabilities (comma-separated)', 'Services / capabilities (hiwalay sa comma)')}
             value={services}
             onChange={setServices}
             placeholder="Offset Printing, Die-Cutting"
           />
 
-          <Field label="Print categories you serve" hint={<>You&apos;ll only see project opportunities in the categories you select here.</>}>
+          <Field
+            label={say('Print categories you serve', 'Mga print category na kaya mo')}
+            hint={<>{say("You'll only see project opportunities in the categories you select here.", 'Makikita mo lang ang project opportunities sa mga category na pipiliin mo dito.')}</>}
+          >
             <div className="flex flex-wrap gap-2">
               {SERVICE_CATEGORIES.map((cat) => (
                 <Chip key={cat.id} selected={categories.includes(cat.id)} onClick={() => toggleCategory(cat.id)}>
-                  {cat.name}
+                  {catalogText(cat, 'name', voice)}
                 </Chip>
               ))}
             </div>
           </Field>
 
-          <FormError>{error}</FormError>
+          <FormError>{error && sayMsg(error)}</FormError>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button variant="primary" size="lg" onClick={handleSave} loading={saving} icon={<Save className="h-5 w-5" />}>
-              Save profile
+              {say('Save profile', 'I-save ang profile')}
             </Button>
             {saved && (
               <span className="flex items-center justify-center gap-1.5 font-bold text-leaf-700" role="status">
-                <CheckCircle2 className="h-5 w-5" /> Saved
+                <CheckCircle2 className="h-5 w-5" /> {say('Saved', 'Na-save')}
               </span>
             )}
           </div>

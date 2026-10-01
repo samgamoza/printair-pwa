@@ -9,8 +9,10 @@ import { getPartnerOpportunities } from '@/lib/api/opportunities';
 import { getPartnerQuotes } from '@/lib/api/quotes';
 import { getPartnerOrders } from '@/lib/api/orders';
 import { getProviderReviews, type ReviewRow } from '@/lib/api/reviews';
+import { useSay } from '@/delight/prefs';
 
 export default function PartnerHomePage() {
+  const say = useSay();
   const { partnerProfile } = useAuth();
   const [loading, setLoading] = useState(true);
   const [newOpps, setNewOpps] = useState(0);
@@ -37,51 +39,56 @@ export default function PartnerHomePage() {
     })();
   }, [partnerProfile]);
 
-  if (loading) return <PageLoader label="Loading your dashboard…" />;
+  if (loading) return <PageLoader label={say('Loading your dashboard…', 'Sandali lang, nilo-load ang dashboard mo…')} />;
 
   return (
     <>
-      <PageHeader title="What should I work on next?" subtitle={<>Welcome back, {partnerProfile?.business_name}.</>} />
+      <PageHeader
+        title={say('What should I work on next?', 'Ano ang susunod kong gagawin?')}
+        subtitle={<>{say(`Welcome back, ${partnerProfile?.business_name}.`, `Welcome back, ${partnerProfile?.business_name}.`)}</>}
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <ActionCard
           icon={Inbox}
           count={newOpps}
-          title="New opportunities"
-          body="Matching projects waiting for your first look."
+          title={say('New opportunities', 'Mga bagong opportunity')}
+          body={say('Matching projects waiting for your first look.', 'Mga swak na project na naghihintay na silipin mo.')}
           to="/partner/opportunities"
           tone="sun"
         />
         <ActionCard
           icon={FileText}
           count={awaitingDecision}
-          title="Quotations awaiting decision"
-          body="Sent to customers, waiting on their choice."
+          title={say('Quotations awaiting decision', 'Quotations na hinihintay ang desisyon')}
+          body={say('Sent to customers, waiting on their choice.', 'Naipadala na sa customers, hinihintay ang pili nila.')}
           to="/partner/quotes"
           tone="cyan"
         />
         <ActionCard
           icon={PackageOpen}
           count={readyToUpdate}
-          title="Projects ready for a status update"
-          body="Move these forward so customers see progress."
+          title={say('Projects ready for a status update', 'Projects na puwede nang i-update ang status')}
+          body={say('Move these forward so customers see progress.', 'I-usad ang mga ito para makita ng customers ang progress.')}
           to="/partner/projects"
           tone="magenta"
         />
         <ActionCard
           icon={Package}
           count={activeCount}
-          title="Active projects"
-          body="Everything currently in motion."
+          title={say('Active projects', 'Mga active project')}
+          body={say('Everything currently in motion.', 'Lahat ng tumatakbo ngayon.')}
           to="/partner/projects"
           tone="grape"
         />
       </div>
 
       <section className="mt-10">
-        <h2 className="text-2xl text-ink-950">Recent reviews</h2>
+        <h2 className="text-2xl text-ink-950">{say('Recent reviews', 'Mga bagong review')}</h2>
         {recentReviews.length === 0 ? (
-          <p className="mt-2 text-ink-600">No reviews yet — they&apos;ll appear here once projects are delivered.</p>
+          <p className="mt-2 text-ink-600">
+            {say("No reviews yet — they'll appear here once projects are delivered.", 'Wala pang review — lalabas sila dito kapag na-deliver na ang mga project.')}
+          </p>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {recentReviews.map((r) => (

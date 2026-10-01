@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { UploadCloud } from 'lucide-react';
+import { useSay } from '@/delight/prefs';
 
 /** Tap-or-drop file picker. Validation stays with the caller, which knows the rules for its bucket. */
 export function Dropzone({
@@ -23,6 +24,7 @@ export function Dropzone({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
+  const say = useSay();
   const tints = {
     cyan: 'hover:border-cyan-400 hover:bg-cyan-50',
     magenta: 'hover:border-magenta-400 hover:bg-magenta-50',
@@ -65,7 +67,7 @@ export function Dropzone({
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink-100 text-ink-700">
           <UploadCloud className="h-6 w-6" />
         </span>
-        <span className="mt-1 font-bold text-ink-900">{busy ? 'Uploading…' : title}</span>
+        <span className="mt-1 font-bold text-ink-900">{busy ? say('Uploading…', 'Nag-a-upload…') : title}</span>
         {hint && <span className="text-sm text-ink-500">{hint}</span>}
       </button>
     </>

@@ -8,14 +8,15 @@ import type { ProjectRow } from '@/lib/api/projects';
 import { DesignRequestBuilder } from '@/components/DesignRequestBuilder';
 import { CreateContext, type CreateValue } from './createContext';
 import { PageLoader } from '@/components/ui/states';
+import { useSay } from '@/delight/prefs';
 
-const NAV: ShellNavItem[] = [
-  { to: '/dashboard', label: 'My Projects', short: 'Projects', icon: FolderKanban, end: true },
-  { to: '/dashboard/designs', label: 'My Designs', short: 'Designs', icon: Palette },
+const NAV: (ShellNavItem & { labelTl: string; shortTl: string })[] = [
+  { to: '/dashboard', label: 'My Projects', labelTl: 'Mga project ko', short: 'Projects', shortTl: 'Projects', icon: FolderKanban, end: true },
+  { to: '/dashboard/designs', label: 'My Designs', labelTl: 'Mga design ko', short: 'Designs', shortTl: 'Designs', icon: Palette },
   // Past maxTabs these fall into the shell's "More" sheet on a phone, which is
   // where account screens belong anyway — they are visited rarely.
-  { to: '/dashboard/profile', label: 'My Profile', short: 'Profile', icon: UserRound },
-  { to: '/dashboard/settings', label: 'Settings', short: 'Settings', icon: Settings },
+  { to: '/dashboard/profile', label: 'My Profile', labelTl: 'Profile ko', short: 'Profile', shortTl: 'Profile', icon: UserRound },
+  { to: '/dashboard/settings', label: 'Settings', labelTl: 'Settings', short: 'Settings', shortTl: 'Settings', icon: Settings },
 ];
 
 /**
@@ -33,6 +34,12 @@ export default function CustomerLayout() {
   const [projectTemplate, setProjectTemplate] = useState<ProjectRow | null>(null);
   const [designOpen, setDesignOpen] = useState(false);
   const [version, setVersion] = useState(0);
+  const say = useSay();
+  const navItems: ShellNavItem[] = NAV.map(({ labelTl, shortTl, ...item }) => ({
+    ...item,
+    label: say(item.label, labelTl),
+    short: item.short ? say(item.short, shortTl) : item.short,
+  }));
 
   // `?new=1` opens the matching create flow: fresh customer accounts arrive on
   // /dashboard?new=1, and links elsewhere point at /dashboard/designs?new=1.
@@ -71,7 +78,11 @@ export default function CustomerLayout() {
 
   return (
     <CreateContext.Provider value={value}>
-      <AppShell navItems={NAV} roleLabel="Customer" create={{ label: 'Create', onClick: () => setChooserOpen(true) }}>
+      <AppShell
+        navItems={navItems}
+        roleLabel={say('Customer', 'Customer')}
+        create={{ label: say('Create', 'Gumawa'), onClick: () => setChooserOpen(true) }}
+      >
         {/* Keeps the tabs and side rail on screen while the next page's code arrives. */}
         <Suspense fallback={<PageLoader />}>
           <Outlet />
@@ -81,7 +92,7 @@ export default function CustomerLayout() {
       <Sheet open={chooserOpen} onClose={() => setChooserOpen(false)} size="sm" labelledBy="create-title">
         <div className="px-5 pb-6 pt-6 sm:px-7 sm:pt-8">
           <h2 id="create-title" className="pr-12 text-3xl text-ink-950">
-            What are we making?
+            {say('What are we making?', 'Ano ang gagawin natin?')}
           </h2>
           <div className="mt-5 grid gap-3">
             <button
@@ -93,9 +104,10 @@ export default function CustomerLayout() {
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-950">
                 <Printer className="h-6 w-6" />
               </span>
-              <span className="mt-4 block font-display text-2xl font-bold text-ink-950">Print something</span>
+              <span className="mt-4 block font-display text-2xl font-bold text-ink-950">{say('Print something', 'Mag-print ng kahit ano')}</span>
               <span className="mt-1 flex items-center gap-1 font-medium text-ink-800">
-                Boxes, labels, bags, flyers — get quotes <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                {say('Boxes, labels, bags, flyers — get quotes', 'Boxes, labels, bags, flyers — kumuha ng quotes')}{' '}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </span>
             </button>
             <button
@@ -107,9 +119,10 @@ export default function CustomerLayout() {
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-950">
                 <Palette className="h-6 w-6" />
               </span>
-              <span className="mt-4 block font-display text-2xl font-bold text-ink-950">Get a design first</span>
+              <span className="mt-4 block font-display text-2xl font-bold text-ink-950">{say('Get a design first', 'Magpa-design muna')}</span>
               <span className="mt-1 flex items-center gap-1 font-medium text-ink-800">
-                Logo, label or packaging, print-ready <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                {say('Logo, label or packaging, print-ready', 'Logo, label o packaging, print-ready')}{' '}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </span>
             </button>
           </div>

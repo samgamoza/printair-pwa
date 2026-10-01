@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useSay } from '@/delight/prefs';
 
 type SheetSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -47,6 +48,7 @@ export function Sheet({
   skin?: string;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const say = useSay();
   // Callers pass a fresh onClose on every render; keeping it in a ref stops the effect below
   // tearing down and re-running each time.
   const onCloseRef = useRef(onClose);
@@ -89,7 +91,7 @@ export function Sheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={say('Close', 'Isara')}
             className={`absolute right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-ink-100 text-ink-700 transition-colors hover:bg-ink-200 active:scale-95 ${
               full ? 'top-[calc(var(--sat)+0.75rem)] sm:top-4' : 'top-4'
             }`}

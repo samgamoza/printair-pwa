@@ -9,19 +9,21 @@ import { Logo } from '@/components/ui/Marks';
 import { Button } from '@/components/ui/Button';
 import { useOnline } from '@/pwa/useOnline';
 import OfflinePage from '@/pwa/OfflinePage';
+import { useSay } from '@/delight/prefs';
 
 function SuspendedScreen() {
   const { signOut } = useAuth();
+  const say = useSay();
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-paper-200 px-6 text-center">
       <Logo />
       <span className="mt-10 flex h-16 w-16 items-center justify-center rounded-3xl bg-danger-50 text-danger-600">
         <ShieldAlert className="h-8 w-8" />
       </span>
-      <h1 className="mt-5 text-3xl text-ink-950">This account has been suspended</h1>
-      <p className="mt-2 max-w-sm text-ink-600">Contact PrintAir support if you believe this is a mistake.</p>
+      <h1 className="mt-5 text-3xl text-ink-950">{say('This account has been suspended', 'Naka-suspend ang account na ito')}</h1>
+      <p className="mt-2 max-w-sm text-ink-600">{say('Contact PrintAir support if you believe this is a mistake.', 'Kontakin ang PrintAir support kung sa tingin mo ay mali ito.')}</p>
       <Button variant="secondary" className="mt-8" onClick={() => void signOut()}>
-        Sign out
+        {say('Sign out', 'Mag-log out')}
       </Button>
     </div>
   );

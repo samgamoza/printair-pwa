@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useVoice } from '@/delight/prefs';
 
 /**
@@ -109,6 +110,15 @@ const MESSAGES: Record<string, string> = {
   'New password should be different from the old password.': 'Dapat iba ang bagong password sa luma.',
   'Unable to validate email address: invalid format': 'Mukhang mali ang format ng email address.',
   'Failed to fetch': 'Hindi maka-connect. Tingnan ang internet mo at subukan ulit.',
+  'Load failed': 'Hindi maka-connect. Tingnan ang internet mo at subukan ulit.',
+  'Password should be at least 8 characters.': 'Dapat hindi bababa sa 8 characters ang password.',
+  'Password should be at least 8 characters': 'Dapat hindi bababa sa 8 characters ang password.',
+  'Signup requires a valid password': 'Kailangan ng valid na password para mag-sign up.',
+  'Signups not allowed for this instance': 'Sarado muna ang pag-sign up ngayon. Subukan ulit mamaya.',
+  'A user with this email address has already been registered': 'May account na ang email na ito.',
+  'Email link is invalid or has expired': 'Invalid o expired na ang link sa email.',
+  'Token has expired or is invalid': 'Expired o invalid na ang link. Humingi ng bago.',
+  'Auth session missing!': 'Nag-expire ang session mo. Mag-log in ulit.',
 };
 
 /** Prefix matches for messages that carry a variable tail. */
@@ -129,5 +139,5 @@ export function translateMessage(message: string, voice: 'en' | 'taglish'): stri
 /** `const sayMsg = useSayMsg(); sayMsg(error)` — for messages that come from lib, the database or auth. */
 export function useSayMsg(): (message: string) => string {
   const voice = useVoice();
-  return (message) => translateMessage(message, voice);
+  return useCallback((message: string) => translateMessage(message, voice), [voice]);
 }

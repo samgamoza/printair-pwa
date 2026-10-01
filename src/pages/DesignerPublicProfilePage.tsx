@@ -13,11 +13,16 @@ import { getDesignerPublicProfile, getDesignerPublicPortfolio, type DesignerDire
 import { getDesignerReviews, type DesignReviewRow } from '@/lib/api/designReviews';
 import { portfolioUrl, type DesignerPortfolioItemRow } from '@/lib/api/designer';
 import { DESIGN_SPECIALTIES } from '@/data/catalog';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
-const BACK = { to: '/designers', label: 'All designers' };
+const BACK = { to: '/designers', label: 'All designers', labelTl: 'Lahat ng designers' };
 
-function specialtyName(id: string) {
-  return DESIGN_SPECIALTIES.find((s) => s.id === id)?.name ?? id;
+type Say = (en: string, tl: string) => string;
+
+function specialtyName(id: string, say: Say = (en) => en) {
+  const s = DESIGN_SPECIALTIES.find((x) => x.id === id);
+  return s ? say(s.name, s.nameTl ?? s.name) : id;
 }
 
 /**
@@ -37,6 +42,9 @@ export default function DesignerPublicProfilePage() {
   const [error, setError] = useState<string | null>(null);
   // Presentational only: the sample currently enlarged in the lightbox.
   const [lightbox, setLightbox] = useState<DesignerPortfolioItemRow | null>(null);
+  const say = useSay();
+  const sayMsg = useSayMsg();
+  const back = { to: BACK.to, label: say(BACK.label, BACK.labelTl) };
 
   const load = useCallback(() => {
     if (!id) return;
@@ -56,28 +64,32 @@ export default function DesignerPublicProfilePage() {
 
   if (error) {
     return (
-      <PublicShell back={BACK}>
-        <ErrorState title="Couldn't load this designer" message={error} onRetry={load} />
+      <PublicShell back={back}>
+        <ErrorState
+          title={say("Couldn't load this designer", 'Hindi ma-load ang designer na ito')}
+          message={error === 'Could not load this designer.' ? say(error, 'Hindi ma-load ang designer na ito.') : sayMsg(error)}
+          onRetry={load}
+        />
       </PublicShell>
     );
   }
 
   if (designer === undefined) {
     return (
-      <PublicShell back={BACK}>
-        <PageLoader label="Loading…" />
+      <PublicShell back={back}>
+        <PageLoader label={say('Loading…', 'Sandali lang…')} />
       </PublicShell>
     );
   }
 
   if (designer === null) {
     return (
-      <PublicShell back={BACK}>
+      <PublicShell back={back}>
         <EmptyState
           icon={SearchX}
           tone="grape"
-          title="This designer could not be found."
-          action={<ButtonLink to="/designers">Browse all designers</ButtonLink>}
+          title={say('This designer could not be found.', 'Hindi mahanap ang designer na ito.')}
+          action={<ButtonLink to="/designers">{say('Browse all designers', 'Tingnan lahat ng designers')}</ButtonLink>}
         />
       </PublicShell>
     );
@@ -87,11 +99,11 @@ export default function DesignerPublicProfilePage() {
     designer.rate_min && designer.rate_max
       ? `₱${Number(designer.rate_min).toLocaleString('en-PH')}–₱${Number(designer.rate_max).toLocaleString('en-PH')}`
       : designer.rate_min
-        ? `From ₱${Number(designer.rate_min).toLocaleString('en-PH')}`
+        ? say(`From ₱${Number(designer.rate_min).toLocaleString('en-PH')}`, `Mula ₱${Number(designer.rate_min).toLocaleString('en-PH')}`)
         : null;
 
   return (
-    <PublicShell back={BACK}>
+    <PublicShell back={back}>
       <section className="overflow-hidden rounded-4xl bg-white shadow-soft ring-1 ring-ink-900/5">
         <div className="relative h-24 overflow-hidden bg-grape-600 sm:h-32">
           <Halftone className="-right-8 -top-16 h-56 w-56 rounded-full text-magenta-400/70" />
@@ -106,7 +118,7 @@ export default function DesignerPublicProfilePage() {
             <div className="flex items-center gap-1.5 rounded-2xl bg-sun-100 px-4 py-2 ring-1 ring-sun-300">
               <Star className="h-5 w-5 fill-sun-400 text-sun-400" />
               <span className="font-display text-lg font-extrabold text-ink-950">
-                {Number(designer.average_rating) > 0 ? Number(designer.average_rating).toFixed(1) : 'New'}
+                {Number(designer.average_rating) > 0 ? Number(designer.average_rating).toFixed(1) : say('New', 'Bago')}
               </span>
               <span className="text-sm text-ink-600">({designer.review_count})</span>
             </div>
@@ -122,19 +134,23 @@ export default function DesignerPublicProfilePage() {
           <div className="mt-5 flex flex-wrap gap-2">
             {(designer.specialties ?? []).map((s) => (
               <Badge key={s} tone="grape" dot={false}>
-                {specialtyName(s)}
+                {specialtyName(s, say)}
               </Badge>
             ))}
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-3xl bg-grape-50 p-4 sm:grid-cols-3 sm:p-5">
-            <Stat icon={<CheckCircle2 className="h-3.5 w-3.5" />} label="Completed commissions" value={String(designer.completed_orders ?? 0)} />
+            <Stat icon={<CheckCircle2 className="h-3.5 w-3.5" />} label={say('Completed commissions', 'Natapos na commissions')} value={String(designer.completed_orders ?? 0)} />
             {designer.typical_turnaround_days && (
-              <Stat icon={<Clock className="h-3.5 w-3.5" />} label="Typical turnaround" value={`${designer.typical_turnaround_days} days`} />
+              <Stat
+                icon={<Clock className="h-3.5 w-3.5" />}
+                label={say('Typical turnaround', 'Karaniwang turnaround (tagal ng paggawa)')}
+                value={say(`${designer.typical_turnaround_days} days`, `${designer.typical_turnaround_days} araw`)}
+              />
             )}
             {rate && (
               <div className="col-span-2 min-w-0 sm:col-span-1">
-                <Stat icon={<Wallet className="h-3.5 w-3.5" />} label="Typical rate" value={rate} />
+                <Stat icon={<Wallet className="h-3.5 w-3.5" />} label={say('Typical rate', 'Karaniwang rate')} value={rate} />
               </div>
             )}
           </div>
@@ -147,13 +163,13 @@ export default function DesignerPublicProfilePage() {
 
       <section className="mt-10">
         <h2 className="flex items-center gap-2.5 text-2xl text-ink-950">
-          Portfolio
+          {say('Portfolio', 'Portfolio')}
           {portfolio.length > 0 && (
             <span className="rounded-full bg-grape-100 px-2.5 py-0.5 font-sans text-sm font-bold text-grape-800">{portfolio.length}</span>
           )}
         </h2>
         {portfolio.length === 0 ? (
-          <p className="mt-3 text-ink-500">No samples published yet.</p>
+          <p className="mt-3 text-ink-500">{say('No samples published yet.', 'Wala pang naka-publish na samples.')}</p>
         ) : (
           <div className="mt-4 columns-2 gap-3 sm:columns-3 sm:gap-4">
             {portfolio.map((item) =>
@@ -162,7 +178,7 @@ export default function DesignerPublicProfilePage() {
                   key={item.id}
                   type="button"
                   onClick={() => setLightbox(item)}
-                  aria-label={`View ${item.caption ?? item.file_name}`}
+                  aria-label={say(`View ${item.caption ?? item.file_name}`, `Tingnan ang ${item.caption ?? item.file_name}`)}
                   className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-3xl bg-ink-100 shadow-soft ring-1 ring-ink-900/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card active:scale-[0.99] sm:mb-4"
                 >
                   <img
@@ -194,7 +210,7 @@ export default function DesignerPublicProfilePage() {
                     <span className="block break-words text-sm font-bold text-ink-950">{item.file_name}</span>
                     {item.caption && <span className="mt-1 line-clamp-2 block text-sm text-ink-600">{item.caption}</span>}
                     <span className="mt-2 flex items-center gap-1 text-sm font-bold text-grape-700">
-                      Open file <ExternalLink className="h-4 w-4" />
+                      {say('Open file', 'Buksan ang file')} <ExternalLink className="h-4 w-4" />
                     </span>
                   </span>
                 </a>
@@ -206,11 +222,11 @@ export default function DesignerPublicProfilePage() {
 
       <section className="mt-10">
         <h2 className="flex items-center gap-2.5 text-2xl text-ink-950">
-          Reviews
+          {say('Reviews', 'Reviews')}
           {reviews.length > 0 && <span className="rounded-full bg-ink-100 px-2.5 py-0.5 font-sans text-sm font-bold text-ink-600">{reviews.length}</span>}
         </h2>
         {reviews.length === 0 ? (
-          <p className="mt-3 text-ink-500">No reviews yet.</p>
+          <p className="mt-3 text-ink-500">{say('No reviews yet.', 'Wala pang reviews.')}</p>
         ) : (
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {reviews.map((r) => (
@@ -224,7 +240,7 @@ export default function DesignerPublicProfilePage() {
                 {r.comment && <p className="mt-3 whitespace-pre-line text-ink-800">{r.comment}</p>}
                 {r.would_work_again && (
                   <p className="mt-3 flex items-center gap-1.5 text-sm font-bold text-leaf-700">
-                    <ThumbsUp className="h-4 w-4" /> Would work with them again
+                    <ThumbsUp className="h-4 w-4" /> {say('Would work with them again', 'Gusto ulit silang makatrabaho')}
                   </p>
                 )}
               </Card>
@@ -239,7 +255,9 @@ export default function DesignerPublicProfilePage() {
             <h2 id="portfolio-lightbox-title" className="pr-12 text-xl text-ink-950">
               {lightbox.caption ?? lightbox.file_name}
             </h2>
-            <p className="mt-1 text-sm text-ink-500">Sample by {designer.display_name}</p>
+            <p className="mt-1 text-sm text-ink-500">
+              {say(`Sample by ${designer.display_name ?? ""}`, `Sample ni ${designer.display_name ?? ""}`)}
+            </p>
             <div className="mt-4 overflow-hidden rounded-3xl bg-ink-50">
               <img
                 src={portfolioUrl(lightbox.storage_path)}
@@ -253,7 +271,7 @@ export default function DesignerPublicProfilePage() {
               rel="noopener noreferrer"
               className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-bold text-magenta-700 hover:text-magenta-800"
             >
-              Open full size <ExternalLink className="h-4 w-4" />
+              {say('Open full size', 'Buksan sa full size')} <ExternalLink className="h-4 w-4" />
             </a>
           </div>
         )}
@@ -270,6 +288,7 @@ export default function DesignerPublicProfilePage() {
 function RequestDesignButton() {
   const { session, profile, openSignIn } = useAuth();
   const navigate = useNavigate();
+  const say = useSay();
   if (session && profile && profile.role !== 'customer') return null;
   return (
     <Button
@@ -279,7 +298,7 @@ function RequestDesignButton() {
       className="w-full sm:w-auto"
       onClick={() => (session ? navigate('/dashboard/designs?new=1') : openSignIn())}
     >
-      Request a design
+      {say('Request a design', 'Mag-request ng design')}
     </Button>
   );
 }

@@ -4,6 +4,7 @@ import { PublicShell } from '@/components/shell/PublicShell';
 import { Banner } from '@/components/ui/states';
 import { LEGAL } from '@/data/legal';
 import { BOOKING_FEE_PCT } from '@/lib/pricing';
+import { useSay, useVoice } from '@/delight/prefs';
 
 /**
  * Privacy Policy and Terms of Use.
@@ -213,22 +214,45 @@ const TERMS: Section[] = [
 ];
 
 const DOCS = {
-  privacy: { title: 'Privacy Policy', lead: 'What PrintAir knows about you, why, and who else sees it.', sections: PRIVACY, other: { to: '/terms', label: 'Terms of Use' } },
-  terms: { title: 'Terms of Use', lead: 'The ground rules for using PrintAir.', sections: TERMS, other: { to: '/privacy', label: 'Privacy Policy' } },
+  privacy: {
+    title: 'Privacy Policy',
+    lead: 'What PrintAir knows about you, why, and who else sees it.',
+    leadTl: 'Ano ang alam ng PrintAir tungkol sa iyo, bakit, at sino pa ang nakakakita nito.',
+    sections: PRIVACY,
+    other: { to: '/terms', label: 'Terms of Use' },
+  },
+  terms: {
+    title: 'Terms of Use',
+    lead: 'The ground rules for using PrintAir.',
+    leadTl: 'Ang mga patakaran sa paggamit ng PrintAir.',
+    sections: TERMS,
+    other: { to: '/privacy', label: 'Privacy Policy' },
+  },
 };
 
 export default function LegalPage({ doc }: { doc: keyof typeof DOCS }) {
   const d = DOCS[doc];
+  const say = useSay();
+  const voice = useVoice();
   return (
-    <PublicShell back={{ to: '/', label: 'Back to PrintAir' }} width="max-w-3xl">
+    <PublicShell back={{ to: '/', label: say('Back to PrintAir', 'Bumalik sa PrintAir') }} width="max-w-3xl">
       <article className="pb-16">
-        <p className="slug text-ink-500">Last updated {LEGAL.updated}</p>
+        <p className="slug text-ink-500">{say(`Last updated ${LEGAL.updated}`, `Huling na-update ${LEGAL.updated}`)}</p>
         <h1 className="mt-2 text-4xl text-ink-950 sm:text-5xl">{d.title}</h1>
-        <p className="mt-3 text-lg text-ink-600">{d.lead}</p>
+        <p className="mt-3 text-lg text-ink-600">{say(d.lead, d.leadTl)}</p>
+
+        {voice === 'taglish' && (
+          <Banner tone="info" className="mt-6">
+            Ang Privacy Policy at Terms ay nasa English dahil legal documents ang mga ito.
+          </Banner>
+        )}
 
         {!LEGAL.reviewed && (
           <Banner tone="warning" className="mt-6">
-            Draft. This page is being finalised and is not yet PrintAir&apos;s official {d.title.toLowerCase()}.
+            {say(
+              `Draft. This page is being finalised and is not yet PrintAir's official ${d.title.toLowerCase()}.`,
+              `Draft pa ito. Tinatapos pa ang page na ito at hindi pa ito ang official na ${d.title} ng PrintAir.`,
+            )}
           </Banner>
         )}
 
@@ -244,7 +268,7 @@ export default function LegalPage({ doc }: { doc: keyof typeof DOCS }) {
           ))}
 
           <section className="rounded-3xl bg-ink-950 p-6 text-white sm:p-7">
-            <h2 className="text-xl">Contact</h2>
+            <h2 className="text-xl">{say('Contact', 'Contact')}</h2>
             <p className="mt-3 text-white/75">
               {LEGAL.operator}
               {LEGAL.address ? `, ${LEGAL.address}` : ''}
@@ -258,7 +282,7 @@ export default function LegalPage({ doc }: { doc: keyof typeof DOCS }) {
               ) : null}
             </p>
             <Link to={d.other.to} className="mt-4 inline-block font-bold text-sun-300 underline">
-              Read the {d.other.label}
+              {say(`Read the ${d.other.label}`, `Basahin ang ${d.other.label}`)}
             </Link>
           </section>
         </div>

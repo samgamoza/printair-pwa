@@ -11,11 +11,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getPartnerOrders, updateOrderStatus, getOrderEvents, type PartnerOrder, type OrderStatusEventRow } from '@/lib/api/orders';
 import { getProjectFile, getArtworkDownloadUrl } from '@/lib/api/projects';
 import { nextOrderStatus, type OrderStatus } from '@/lib/validation';
-import { CATEGORIES } from '@/data/catalog';
-
-function categoryName(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.name ?? id;
-}
+import { categoryNameFor } from '@/data/catalog';
+import { useSay, useVoice } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 type ProjectFile = Awaited<ReturnType<typeof getProjectFile>>;
 
@@ -27,7 +25,19 @@ const STAGE_LABEL: Record<OrderStatus, string> = {
   DELIVERED: 'Delivered',
 };
 
+/** Taglish button labels for the same stages — display only; the status sent to the API is nextOrderStatus(). */
+const STAGE_LABEL_TL: Record<OrderStatus, string> = {
+  AWAITING_PAYMENT: 'Kumpirmado',
+  CONFIRMED: 'Ginagawa na',
+  IN_PRODUCTION: 'Ready na',
+  READY: 'Na-deliver na',
+  DELIVERED: 'Na-deliver na',
+};
+
 export default function ActiveProjectsPage() {
+  const say = useSay();
+  const sayMsg = useSayMsg();
+  const voice = useVoice();
   const { partnerProfile } = useAuth();
   const [orders, setOrders] = useState<PartnerOrder[]>([]);
   const [events, setEvents] = useState<Record<string, OrderStatusEventRow[]>>({});
@@ -74,7 +84,7 @@ export default function ActiveProjectsPage() {
       setNotes((n) => ({ ...n, [orderId]: '' }));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not update this project.');
+      setError(e instanceof Error ? e.message : say('Could not update this project.', 'Hindi ma-update ang project na ito.'));
     } finally {
       setBusyId(null);
     }
@@ -86,13 +96,18 @@ export default function ActiveProjectsPage() {
       const url = await getArtworkDownloadUrl(storagePath);
       window.open(url, '_blank');
     } catch {
-      toast('Could not open the artwork. Please try again.', 'error');
+      toast(say('Could not open the artwork. Please try again.', 'Hindi mabuksan ang artwork. Subukan ulit.'), 'error');
     } finally {
       setDownloadingId(null);
     }
   }
 
-  const header = <PageHeader title="Active Projects" subtitle="Projects you won — keep customers updated as you go." />;
+  const header = (
+    <PageHeader
+      title={say('Active Projects', 'Mga active project')}
+      subtitle={say('Projects you won — keep customers updated as you go.', 'Mga project na nakuha mo — i-update ang customers habang tumatakbo.')}
+    />
+  );
 
   if (loading) {
     return (
@@ -109,12 +124,12 @@ export default function ActiveProjectsPage() {
 
       {error && (
         <div className="mb-5">
-          <FormError>{error}</FormError>
+          <FormError>{sayMsg(error)}</FormError>
         </div>
       )}
 
       {orders.length === 0 ? (
-        <EmptyState pip icon={Package} tone="grape" title="No active projects right now." />
+        <EmptyState pip icon={Package} tone="grape" title={say('No active projects right now.', 'Walang active project ngayon.')} />
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           {orders.map((o) => {
@@ -124,7 +139,7 @@ export default function ActiveProjectsPage() {
               <Card key={o.id} className="flex flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="slug text-ink-500">{categoryName(o.project.category)}</p>
+                    <p className="slug text-ink-500">{categoryNameFor(o.project.category, voice)}</p>
                     <h2 className="mt-1.5 text-xl text-ink-950">{o.project.title}</h2>
                   </div>
                   <OrderStatusBadge status={o.status} />
@@ -136,10 +151,10 @@ export default function ActiveProjectsPage() {
 
                 {file && (
                   <div className="mt-5">
-                    <p className="mb-2 text-sm font-bold text-ink-500">Customer&apos;s artwork</p>
+                    <p className="mb-2 text-sm font-bold text-ink-500">{say("Customer's artwork", 'Artwork ng customer')}</p>
                     <FileRow
                       name={file.file_name}
-                      meta="Tap to download"
+                      meta={say('Tap to download', 'I-tap para i-download')}
                       onDownload={() => handleDownloadArtwork(o.id, file.storage_path)}
                       busy={downloadingId === o.id}
                     />
@@ -148,7 +163,10 @@ export default function ActiveProjectsPage() {
 
                 {o.status === 'AWAITING_PAYMENT' ? (
                   <Banner tone="warning" className="mt-5">
-                    Waiting for the customer&apos;s platform fee payment before you can start.
+                    {say(
+                      "Waiting for the customer's platform fee payment before you can start.",
+                      'Hinihintay pa ang platform fee payment ng customer bago ka makapagsimula.',
+                    )}
                   </Banner>
                 ) : (
                   next && (
@@ -157,8 +175,8 @@ export default function ActiveProjectsPage() {
                         <input
                           value={notes[o.id] ?? ''}
                           onChange={(e) => setNotes((n) => ({ ...n, [o.id]: e.target.value }))}
-                          placeholder="Optional note for this update"
-                          aria-label="Optional note for this update"
+                          placeholder={say('Optional note for this update', 'Opsyonal na note para sa update na ito')}
+                          aria-label={say('Optional note for this update', 'Opsyonal na note para sa update na ito')}
                           className="control"
                         />
                         <Button
@@ -170,7 +188,7 @@ export default function ActiveProjectsPage() {
                           loading={busyId === o.id}
                           iconRight={<ArrowRight className="h-5 w-5" />}
                         >
-                          {`Mark as ${STAGE_LABEL[o.status as OrderStatus]}`}
+                          {say(`Mark as ${STAGE_LABEL[o.status as OrderStatus]}`, `I-mark bilang ${STAGE_LABEL_TL[o.status as OrderStatus]}`)}
                         </Button>
                       </div>
                     </div>

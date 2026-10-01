@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useSay } from '@/delight/prefs';
 
 /**
  * A horizontal row of cards that scrolls sideways.
@@ -27,6 +28,7 @@ export function Rail({
   className?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const say = useSay();
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
 
@@ -70,10 +72,10 @@ export function Rail({
         <div>{header}</div>
         {(canLeft || canRight) && (
           <div className="hidden shrink-0 gap-2 sm:flex">
-            <button type="button" className={arrow} onClick={() => page(-1)} disabled={!canLeft} aria-label={`Previous ${label}`}>
+            <button type="button" className={arrow} onClick={() => page(-1)} disabled={!canLeft} aria-label={say(`Previous ${label}`, `Nakaraang ${label}`)}>
               <ArrowLeft className="h-5 w-5" strokeWidth={2.5} />
             </button>
-            <button type="button" className={arrow} onClick={() => page(1)} disabled={!canRight} aria-label={`More ${label}`}>
+            <button type="button" className={arrow} onClick={() => page(1)} disabled={!canRight} aria-label={say(`More ${label}`, `Iba pang ${label}`)}>
               <ArrowRight className="h-5 w-5" strokeWidth={2.5} />
             </button>
           </div>

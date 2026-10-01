@@ -18,11 +18,23 @@ export function isDuplicateEmailError(e: unknown): boolean {
   return /already registered|already exists|duplicate|user already/i.test(msg);
 }
 
-export function describeSignupError(e: unknown): string {
+type Say = (en: string, tl: string) => string;
+
+/**
+ * The fixed sentences go through `say` (defaults to English). A raw backend message is returned
+ * as-is; the caller shows it through `useSayMsg()`.
+ */
+export function describeSignupError(e: unknown, say: Say = (en) => en): string {
   if (isDuplicateEmailError(e)) {
-    return 'An account with that email already exists. Sign in instead, or use a different address.';
+    return say(
+      'An account with that email already exists. Sign in instead, or use a different address.',
+      'May account na ang email na iyan. Mag-log in na lang, o gumamit ng ibang email.',
+    );
   }
   const msg = e instanceof Error ? e.message : '';
   if (msg) return msg;
-  return 'Something went wrong creating your account. Please try again.';
+  return say(
+    'Something went wrong creating your account. Please try again.',
+    'May nagkaproblema sa paggawa ng account mo. Subukan ulit.',
+  );
 }

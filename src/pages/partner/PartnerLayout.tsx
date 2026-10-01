@@ -8,8 +8,11 @@ import { getPartnerCapabilities, isProfileComplete } from '@/lib/api/partner';
 import { getPartnerOpportunities } from '@/lib/api/opportunities';
 import { getPartnerOrders } from '@/lib/api/orders';
 import { PageLoader } from '@/components/ui/states';
+import { useSay, useVoice } from '@/delight/prefs';
 
 export default function PartnerLayout() {
+  const say = useSay();
+  const voice = useVoice();
   const { partnerProfile } = useAuth();
   const location = useLocation();
   const [complete, setComplete] = useState(true);
@@ -44,22 +47,25 @@ export default function PartnerLayout() {
   }, [location.pathname, refreshCounts]);
 
   const nav: ShellNavItem[] = useMemo(
-    () => [
-      { to: '/partner', label: 'Home', short: 'Home', icon: Home, end: true },
-      { to: '/partner/opportunities', label: 'New Opportunities', short: 'New', icon: Inbox, count: newOpportunities },
-      { to: '/partner/quotes', label: 'My Quotations', short: 'Quotes', icon: FileText },
-      { to: '/partner/projects', label: 'Active Projects', short: 'Active', icon: Package, count: readyToUpdate },
-      { to: '/partner/completed', label: 'Completed Projects', short: 'Done', icon: PackageCheck },
-      { to: '/partner/profile', label: 'Business Profile', short: 'Profile', icon: Building2 },
-      { to: '/partner/settings', label: 'Settings', short: 'Settings', icon: Settings },
-    ],
-    [newOpportunities, readyToUpdate],
+    () => {
+      const tl = voice === 'taglish';
+      return [
+        { to: '/partner', label: 'Home', short: 'Home', icon: Home, end: true },
+        { to: '/partner/opportunities', label: tl ? 'Mga opportunity' : 'New Opportunities', short: tl ? 'Bago' : 'New', icon: Inbox, count: newOpportunities },
+        { to: '/partner/quotes', label: tl ? 'Mga quotation ko' : 'My Quotations', short: 'Quotes', icon: FileText },
+        { to: '/partner/projects', label: tl ? 'Mga active project' : 'Active Projects', short: 'Active', icon: Package, count: readyToUpdate },
+        { to: '/partner/completed', label: tl ? 'Mga natapos' : 'Completed Projects', short: tl ? 'Tapos' : 'Done', icon: PackageCheck },
+        { to: '/partner/profile', label: 'Business Profile', short: 'Profile', icon: Building2 },
+        { to: '/partner/settings', label: 'Settings', short: 'Settings', icon: Settings },
+      ];
+    },
+    [newOpportunities, readyToUpdate, voice],
   );
 
   return (
     <AppShell
       navItems={nav}
-      roleLabel="Printing partner"
+      roleLabel={say('Printing partner', 'Printing partner')}
       banner={
         !complete ? (
           <div className="mx-auto max-w-5xl px-5 pt-4 sm:px-8">
@@ -70,11 +76,14 @@ export default function PartnerLayout() {
                   to="/partner/profile"
                   className="-my-1 inline-flex min-h-11 items-center font-extrabold text-ink-950 underline decoration-2 underline-offset-4 hover:no-underline"
                 >
-                  Complete profile
+                  {say('Complete profile', 'Kumpletuhin ang profile')}
                 </Link>
               }
             >
-              Complete your business profile to receive better-matched project opportunities.
+              {say(
+                'Complete your business profile to receive better-matched project opportunities.',
+                'Kumpletuhin ang business profile mo para makatanggap ng mas swak na project opportunities.',
+              )}
             </Banner>
           </div>
         ) : null

@@ -6,7 +6,7 @@ import { setPref, usePrefs } from '@/delight/prefs';
  */
 export function LanguageToggle({ tone = 'light', className = '' }: { tone?: 'light' | 'dark'; className?: string }) {
   const { voice } = usePrefs();
-  const base = 'min-h-8 rounded-full px-3 text-[0.8125rem] font-bold transition-colors';
+  const base = 'min-h-8 rounded-full px-2.5 text-[0.8125rem] font-bold transition-colors sm:px-3';
   const on = tone === 'dark' ? 'bg-white text-ink-950' : 'bg-ink-950 text-white';
   const off = tone === 'dark' ? 'text-white/65 hover:text-white' : 'text-ink-600 hover:text-ink-950';
   return (

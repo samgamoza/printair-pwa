@@ -20,6 +20,8 @@ import { getDesignRequestFiles, getBriefDownloadUrl, type DesignRequestFileRow }
 import { createProposalDraft, getMyProposal, type DesignProposalRow } from '@/lib/api/designProposals';
 import { DESIGN_SPECIALTIES } from '@/data/catalog';
 import { formatDate, peso } from '@/lib/format';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 function specialtyName(id: string) {
   return DESIGN_SPECIALTIES.find((s) => s.id === id)?.name ?? id;
@@ -36,6 +38,8 @@ export default function DesignerOpportunityDetailPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { confirm } = useDialogs();
+  const say = useSay();
+  const sayMsg = useSayMsg();
 
   const load = useCallback(async () => {
     if (!id || !designerProfile) return;
@@ -61,15 +65,15 @@ export default function DesignerOpportunityDetailPage() {
     load();
   }, [load]);
 
-  if (opp === undefined) return <PageLoader label="Loading opportunity…" />;
+  if (opp === undefined) return <PageLoader label={say('Loading opportunity…', 'Nilo-load ang opportunity…')} />;
 
   if (opp === null) {
     return (
       <EmptyState
         icon={SearchX}
         tone="grape"
-        title="This opportunity is no longer available."
-        action={<ButtonLink to="/designer/opportunities">Back to Job Board</ButtonLink>}
+        title={say('This opportunity is no longer available.', 'Hindi na available ang opportunity na ito.')}
+        action={<ButtonLink to="/designer/opportunities">{say('Back to Job Board', 'Bumalik sa Job Board')}</ButtonLink>}
       />
     );
   }
@@ -79,10 +83,13 @@ export default function DesignerOpportunityDetailPage() {
   async function handleDecline() {
     if (
       !(await confirm({
-        title: 'Decline this opportunity?',
-        body: 'You can still change your mind and propose later, unless the request closes.',
-        confirmLabel: 'Decline',
-        cancelLabel: 'Keep it',
+        title: say('Decline this opportunity?', 'I-decline ang opportunity na ito?'),
+        body: say(
+          'You can still change your mind and propose later, unless the request closes.',
+          'Puwede ka pang magbago ng isip at mag-propose mamaya, basta hindi pa sarado ang request.',
+        ),
+        confirmLabel: say('Decline', 'I-decline'),
+        cancelLabel: say('Keep it', 'Huwag na'),
         tone: 'danger',
       }))
     )
@@ -104,7 +111,7 @@ export default function DesignerOpportunityDetailPage() {
       await askDesignClarificationQuestion(opp!.id, question.trim());
       await load();
     } catch {
-      setError('Could not send your question. Please try again.');
+      setError(say('Could not send your question. Please try again.', 'Hindi naipadala ang tanong mo. Subukan ulit.'));
     } finally {
       setAskingQuestion(false);
     }
@@ -118,7 +125,7 @@ export default function DesignerOpportunityDetailPage() {
       const p = await createProposalDraft({ requestId: r.id, designerId: designerProfile.id });
       setProposal(p);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start a proposal.');
+      setError(e instanceof Error ? sayMsg(e.message) : say('Could not start a proposal.', 'Hindi ma-start ang proposal.'));
     } finally {
       setBusy(false);
     }
@@ -127,7 +134,7 @@ export default function DesignerOpportunityDetailPage() {
   return (
     <>
       <PageHeader
-        back={{ to: '/designer/opportunities', label: 'Job Board' }}
+        back={{ to: '/designer/opportunities', label: say('Job Board', 'Job Board') }}
         title={r.title}
         subtitle={specialtyName(r.specialty)}
         badge={<DesignOpportunityStatusBadge status={opp.status} />}
@@ -136,24 +143,27 @@ export default function DesignerOpportunityDetailPage() {
       {/* On a phone the question sits between the brief and the proposal; from `lg` it moves to the side column. */}
       <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
         <Card className="lg:col-start-1">
-          <CardTitle>The brief</CardTitle>
+          <CardTitle>{say('The brief', 'Ang brief')}</CardTitle>
           <div className="mt-4">
             <KeyValueList
               rows={[
-                { label: 'Description', value: r.description },
+                { label: say('Description', 'Description'), value: r.description },
                 {
-                  label: 'Budget',
-                  value: r.budget_min || r.budget_max ? `${peso(r.budget_min)} to ${peso(r.budget_max)}` : null,
+                  label: say('Budget', 'Budget'),
+                  value:
+                    r.budget_min || r.budget_max
+                      ? say(`${peso(r.budget_min)} to ${peso(r.budget_max)}`, `${peso(r.budget_min)} hanggang ${peso(r.budget_max)}`)
+                      : null,
                 },
-                { label: 'Target date', value: r.target_date ? formatDate(r.target_date, true) : null },
-                { label: 'Notes', value: r.notes },
+                { label: say('Target date', 'Target date'), value: r.target_date ? formatDate(r.target_date, true) : null },
+                { label: say('Notes', 'Notes'), value: r.notes },
               ]}
             />
           </div>
 
           {files.length > 0 && (
             <div className="mt-5">
-              <p className="slug text-ink-500">Reference files</p>
+              <p className="slug text-ink-500">{say('Reference files', 'Reference files')}</p>
               <div className="mt-2.5 space-y-2">
                 {files.map((f) => (
                   <BriefFileLink key={f.id} file={f} />
@@ -164,29 +174,32 @@ export default function DesignerOpportunityDetailPage() {
 
           <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-grape-50 px-4 py-3 text-sm text-grape-900">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-grape-600" />
-            Every designer who receives this opportunity can see the same brief and references above.
+            {say(
+              'Every designer who receives this opportunity can see the same brief and references above.',
+              'Pareho ang brief at references sa taas na nakikita ng bawat designer na nakatanggap ng opportunity na ito.',
+            )}
           </div>
         </Card>
 
         <Card className="self-start lg:col-start-2 lg:row-span-2">
-          <CardTitle icon={<MessageCircleQuestion className="h-5 w-5 text-grape-600" />}>Ask one clarification question</CardTitle>
+          <CardTitle icon={<MessageCircleQuestion className="h-5 w-5 text-grape-600" />}>{say('Ask one clarification question', 'Magtanong ng isang clarification question')}</CardTitle>
           {opp.question ? (
             <div className="mt-4 space-y-3">
               {/* Your question from the right… */}
               <div className="flex flex-col items-end">
-                <p className="text-xs font-bold text-ink-500">You asked:</p>
+                <p className="text-xs font-bold text-ink-500">{say('You asked:', 'Tanong mo:')}</p>
                 <p className="mt-1 max-w-[90%] rounded-3xl rounded-tr-md bg-ink-950 px-4 py-2.5 text-white">{opp.question}</p>
               </div>
               {/* …and the customer's reply from the left. */}
               {opp.answer ? (
                 <div className="flex flex-col items-start">
-                  <p className="text-xs font-bold text-ink-500">Customer replied:</p>
+                  <p className="text-xs font-bold text-ink-500">{say('Customer replied:', 'Sagot ng customer:')}</p>
                   <p className="mt-1 max-w-[90%] rounded-3xl rounded-tl-md bg-ink-100 px-4 py-2.5 text-ink-900">{opp.answer}</p>
                 </div>
               ) : (
                 <p className="inline-flex items-center gap-2 rounded-3xl rounded-tl-md bg-ink-50 px-4 py-2.5 text-sm font-medium text-ink-500">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-grape-400" aria-hidden="true" />
-                  Waiting for the customer to reply.
+                  {say('Waiting for the customer to reply.', 'Hinihintay ang sagot ng customer.')}
                 </p>
               )}
             </div>
@@ -196,8 +209,8 @@ export default function DesignerOpportunityDetailPage() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 rows={3}
-                placeholder="e.g. Do you have brand colors already, or is that open?"
-                aria-label="Your clarification question"
+                placeholder={say('e.g. Do you have brand colors already, or is that open?', 'hal. May brand colors ka na ba, o open pa iyon?')}
+                aria-label={say('Your clarification question', 'Ang clarification question mo')}
                 className="control mt-4 resize-none"
               />
               <Button
@@ -208,7 +221,7 @@ export default function DesignerOpportunityDetailPage() {
                 disabled={!question.trim()}
                 icon={<Send className="h-4 w-4" />}
               >
-                Send question
+                {say('Send question', 'Ipadala ang tanong')}
               </Button>
             </>
           )}
@@ -221,10 +234,10 @@ export default function DesignerOpportunityDetailPage() {
                 {!proposal ? (
                   <div className="flex flex-col gap-2.5 sm:flex-row">
                     <Button variant="primary" size="lg" onClick={handleStartProposal} loading={busy} icon={<PenLine className="h-5 w-5" />}>
-                      Submit Proposal
+                      {say('Submit Proposal', 'I-submit ang Proposal')}
                     </Button>
                     <Button variant="danger" size="lg" onClick={handleDecline} disabled={busy} icon={<Ban className="h-5 w-5" />}>
-                      Decline
+                      {say('Decline', 'I-decline')}
                     </Button>
                   </div>
                 ) : (

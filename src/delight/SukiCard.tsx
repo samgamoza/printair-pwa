@@ -7,7 +7,7 @@ export function SukiCard({ delivered }: { delivered: number }) {
   const say = useSay();
   const { tier, next, toGo, progress } = sukiFor(delivered);
   return (
-    <section className="flex items-center gap-4 rounded-4xl bg-white p-4 shadow-soft ring-1 ring-ink-900/5 sm:p-5" aria-label="Your Suki status">
+    <section className="flex items-center gap-4 rounded-4xl bg-white p-4 shadow-soft ring-1 ring-ink-900/5 sm:p-5" aria-label={say('Your Suki status', 'Ang Suki status mo')}>
       <span className={`flex h-14 w-14 shrink-0 -rotate-6 items-center justify-center rounded-2xl text-ink-950 ${tier.tint}`}>
         <Award className="h-7 w-7" strokeWidth={1.9} />
       </span>
@@ -15,7 +15,7 @@ export function SukiCard({ delivered }: { delivered: number }) {
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-xl font-bold text-ink-950">{tier.label}</span>
           <span className="text-sm text-ink-500">
-            {delivered} order{delivered === 1 ? '' : 's'} delivered
+            {say(`${delivered} order${delivered === 1 ? '' : 's'} delivered`, `${delivered} order${delivered === 1 ? '' : 's'} na-deliver`)}
           </span>
         </p>
         <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>

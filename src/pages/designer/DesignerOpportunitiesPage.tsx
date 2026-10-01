@@ -7,21 +7,25 @@ import { EmptyState, SkeletonList } from '@/components/ui/states';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDesignerOpportunities, type DesignOpportunityWithRequest } from '@/lib/api/designer';
 import { DESIGN_SPECIALTIES } from '@/data/catalog';
+import { useSay } from '@/delight/prefs';
+
+type Say = (en: string, tl: string) => string;
 
 function specialtyName(id: string) {
   return DESIGN_SPECIALTIES.find((s) => s.id === id)?.name ?? id;
 }
 
-function budgetLabel(min: number | null, max: number | null) {
+function budgetLabel(min: number | null, max: number | null, say: Say) {
   const peso = (n: number) => `₱${n.toLocaleString('en-PH', { maximumFractionDigits: 0 })}`;
   if (min && max) return `${peso(min)}–${peso(max)}`;
-  if (min) return `From ${peso(min)}`;
-  if (max) return `Up to ${peso(max)}`;
-  return 'Budget flexible';
+  if (min) return say(`From ${peso(min)}`, `Mula ${peso(min)}`);
+  if (max) return say(`Up to ${peso(max)}`, `Hanggang ${peso(max)}`);
+  return say('Budget flexible', 'Flexible ang budget');
 }
 
 export default function DesignerOpportunitiesPage() {
   const { designerProfile } = useAuth();
+  const say = useSay();
   const [opportunities, setOpportunities] = useState<DesignOpportunityWithRequest[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,7 +44,7 @@ export default function DesignerOpportunitiesPage() {
 
   return (
     <>
-      <PageHeader title="Job Board" subtitle="Design requests matched to your specialties." />
+      <PageHeader title={say('Job Board', 'Job Board')} subtitle={say('Design requests matched to your specialties.', 'Mga design request na tugma sa specialties mo.')} />
 
       {loading ? (
         <SkeletonList rows={4} />
@@ -51,15 +55,21 @@ export default function DesignerOpportunitiesPage() {
         <EmptyState
           icon={Lock}
           tone="grape"
-          title="Your job board is locked"
-          body="Your job board opens once your application is approved. No work is being routed to your account yet."
+          title={say('Your job board is locked', 'Naka-lock pa ang job board mo')}
+          body={say(
+            'Your job board opens once your application is approved. No work is being routed to your account yet.',
+            'Magbubukas ang job board mo kapag approved na ang application mo. Wala pang work na pinapadala sa account mo.',
+          )}
         />
       ) : opportunities.length === 0 ? (
         <EmptyState pip
           icon={Inbox}
           tone="magenta"
-          title="No design requests yet"
-          body="No design requests yet. New work matching your specialties will appear here."
+          title={say('No design requests yet', 'Wala pang design requests')}
+          body={say(
+            'No design requests yet. New work matching your specialties will appear here.',
+            'Wala pang design requests. Lalabas dito ang bagong work na tugma sa specialties mo.',
+          )}
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -83,12 +93,12 @@ export default function DesignerOpportunitiesPage() {
                   <div className="min-w-0 flex-1 space-y-1 text-sm font-bold text-ink-800">
                     <p className="flex items-center gap-2">
                       <Wallet className="h-4 w-4 shrink-0 text-ink-400" />
-                      {budgetLabel(o.request.budget_min, o.request.budget_max)}
+                      {budgetLabel(o.request.budget_min, o.request.budget_max, say)}
                     </p>
                     {o.request.target_date && (
                       <p className="flex items-center gap-2 font-medium text-ink-600">
                         <CalendarDays className="h-4 w-4 shrink-0 text-ink-400" />
-                        needed by {new Date(o.request.target_date).toLocaleDateString()}
+                        {say('needed by', 'kailangan bago')} {new Date(o.request.target_date).toLocaleDateString()}
                       </p>
                     )}
                   </div>

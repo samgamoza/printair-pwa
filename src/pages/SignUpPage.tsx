@@ -19,6 +19,8 @@ import {
   DesignerAccountStep,
   DesignerProfileStep,
 } from '@/components/auth/steps';
+import { useSay, useVoice } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 /**
  * Signing up has its own address, deliberately apart from signing in.
@@ -38,10 +40,31 @@ import {
 type Role = 'customer' | 'partner' | 'designer';
 type Step = 'role' | 'email' | 'taken' | 'form' | 'form-2' | 'sent';
 
-const ROLES: { id: Role; icon: typeof ShoppingBag; title: string; blurb: string }[] = [
-  { id: 'customer', icon: ShoppingBag, title: 'I need something printed', blurb: 'Post a project, compare quotations, track it to delivery.' },
-  { id: 'partner', icon: Printer, title: 'I run a printing business', blurb: 'Quote on jobs near you and take on new customers.' },
-  { id: 'designer', icon: Palette, title: 'I design for print', blurb: 'Apply to take on design work. Reviewed before you start.' },
+const ROLES: { id: Role; icon: typeof ShoppingBag; title: string; titleTl: string; blurb: string; blurbTl: string }[] = [
+  {
+    id: 'customer',
+    icon: ShoppingBag,
+    title: 'I need something printed',
+    titleTl: 'May ipapa-print ako',
+    blurb: 'Post a project, compare quotations, track it to delivery.',
+    blurbTl: 'Mag-post ng project, ikumpara ang quotations, i-track hanggang delivery.',
+  },
+  {
+    id: 'partner',
+    icon: Printer,
+    title: 'I run a printing business',
+    titleTl: 'May printing business ako',
+    blurb: 'Quote on jobs near you and take on new customers.',
+    blurbTl: 'Mag-quote sa mga job na malapit sa iyo at kumuha ng bagong customers.',
+  },
+  {
+    id: 'designer',
+    icon: Palette,
+    title: 'I design for print',
+    titleTl: 'Nagde-design ako para sa print',
+    blurb: 'Apply to take on design work. Reviewed before you start.',
+    blurbTl: 'Mag-apply para tumanggap ng design work. Ire-review ka muna bago magsimula.',
+  },
 ];
 
 /** Where each role lands once there is a session to land with. */
@@ -85,6 +108,7 @@ export default function SignUpPage() {
   const [applicationNote, setApplicationNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const say = useSay();
 
   // Nobody needs a second account. Someone who is already signed in and lands
   // here — a stale tab, a bookmarked link — goes where they were going.
@@ -115,7 +139,7 @@ export default function SignUpPage() {
   async function handleEmailContinue() {
     setError(null);
     if (!isValidEmail(email)) {
-      setError('Enter a valid email address.');
+      setError(say('Enter a valid email address.', 'Maglagay ng valid na email address.'));
       return;
     }
     setSubmitting(true);
@@ -126,7 +150,7 @@ export default function SignUpPage() {
       }
       setStep('form');
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(say('Something went wrong. Please try again.', 'May nagkaproblema. Subukan ulit.'));
     } finally {
       setSubmitting(false);
     }
@@ -153,15 +177,15 @@ export default function SignUpPage() {
   async function submitCustomer() {
     setError(null);
     if (!firstName.trim() || !lastName.trim()) {
-      setError('Enter your first and last name.');
+      setError(say('Enter your first and last name.', 'Ilagay ang first at last name mo.'));
       return;
     }
     if (!isSecurePassword(password)) {
-      setError(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(say(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`, `Gumamit ng password na may at least ${MIN_PASSWORD_LENGTH} characters.`));
       return;
     }
     if (mobile.trim() && !isValidMobile(mobile)) {
-      setError('Enter a valid Philippine mobile number, e.g. 0917 123 4567.');
+      setError(say('Enter a valid Philippine mobile number, e.g. 0917 123 4567.', 'Maglagay ng valid na Philippine mobile number, hal. 0917 123 4567.'));
       return;
     }
     setSubmitting(true);
@@ -170,7 +194,7 @@ export default function SignUpPage() {
       settle(s, 'customer');
     } catch (e) {
       if (isDuplicateEmailError(e)) setStep('taken');
-      else setError(describeSignupError(e));
+      else setError(describeSignupError(e, say));
     } finally {
       setSubmitting(false);
     }
@@ -179,11 +203,11 @@ export default function SignUpPage() {
   function partnerAccountContinue() {
     setError(null);
     if (!contactName.trim()) {
-      setError('Enter your name.');
+      setError(say('Enter your name.', 'Ilagay ang pangalan mo.'));
       return;
     }
     if (!isSecurePassword(password)) {
-      setError(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(say(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`, `Gumamit ng password na may at least ${MIN_PASSWORD_LENGTH} characters.`));
       return;
     }
     setStep('form-2');
@@ -192,15 +216,15 @@ export default function SignUpPage() {
   async function submitPartner() {
     setError(null);
     if (!businessName.trim()) {
-      setError('Enter your printing business name.');
+      setError(say('Enter your printing business name.', 'Ilagay ang pangalan ng printing business mo.'));
       return;
     }
     if (!city.trim()) {
-      setError('Enter your city.');
+      setError(say('Enter your city.', 'Ilagay ang city mo.'));
       return;
     }
     if (mobile.trim() && !isValidMobile(mobile)) {
-      setError('Enter a valid Philippine mobile number, e.g. 0917 123 4567.');
+      setError(say('Enter a valid Philippine mobile number, e.g. 0917 123 4567.', 'Maglagay ng valid na Philippine mobile number, hal. 0917 123 4567.'));
       return;
     }
     setSubmitting(true);
@@ -209,7 +233,7 @@ export default function SignUpPage() {
       settle(s, 'partner');
     } catch (e) {
       if (isDuplicateEmailError(e)) setStep('taken');
-      else setError(describeSignupError(e));
+      else setError(describeSignupError(e, say));
     } finally {
       setSubmitting(false);
     }
@@ -218,11 +242,11 @@ export default function SignUpPage() {
   function designerAccountContinue() {
     setError(null);
     if (!displayName.trim()) {
-      setError('Enter the name customers will see.');
+      setError(say('Enter the name customers will see.', 'Ilagay ang pangalang makikita ng customers.'));
       return;
     }
     if (!isSecurePassword(password)) {
-      setError(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(say(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`, `Gumamit ng password na may at least ${MIN_PASSWORD_LENGTH} characters.`));
       return;
     }
     setStep('form-2');
@@ -231,11 +255,11 @@ export default function SignUpPage() {
   async function submitDesigner() {
     setError(null);
     if (!city.trim()) {
-      setError('Enter your city.');
+      setError(say('Enter your city.', 'Ilagay ang city mo.'));
       return;
     }
     if (capabilities.length === 0 && customSkills.length === 0) {
-      setError('Pick at least one kind of design work — this is how work gets matched to you.');
+      setError(say('Pick at least one kind of design work — this is how work gets matched to you.', 'Pumili ng kahit isang klase ng design work — dito ibinabatay kung anong trabaho ang ima-match sa iyo.'));
       return;
     }
     // Custom skills alone cannot be matched by the backend; product graphics is
@@ -243,7 +267,7 @@ export default function SignUpPage() {
     const specialties = specialtiesForCapabilities(capabilities);
     if (specialties.length === 0) specialties.push('product-graphics');
     if (mobile.trim() && !isValidMobile(mobile)) {
-      setError('Enter a valid Philippine mobile number, e.g. 0917 123 4567.');
+      setError(say('Enter a valid Philippine mobile number, e.g. 0917 123 4567.', 'Maglagay ng valid na Philippine mobile number, hal. 0917 123 4567.'));
       return;
     }
     setSubmitting(true);
@@ -252,7 +276,7 @@ export default function SignUpPage() {
       settle(s, 'designer');
     } catch (e) {
       if (isDuplicateEmailError(e)) setStep('taken');
-      else setError(describeSignupError(e));
+      else setError(describeSignupError(e, say));
     } finally {
       setSubmitting(false);
     }
@@ -386,7 +410,7 @@ export default function SignUpPage() {
 
       {step !== 'sent' && (
         <p className="relative mt-6 text-center text-ink-600">
-          Already have an account?{' '}
+          {say('Already have an account?', 'May account ka na?')}{' '}
           <button
             type="button"
             className="font-bold text-ink-900 underline decoration-2 underline-offset-4"
@@ -395,7 +419,7 @@ export default function SignUpPage() {
               openSignIn();
             }}
           >
-            Log in
+            {say('Log in', 'Mag-log in')}
           </button>
         </p>
       )}
@@ -404,13 +428,14 @@ export default function SignUpPage() {
 }
 
 function RoleStep({ onChoose }: { onChoose: (r: Role) => void }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up">
       <ColorBar />
-      <h1 className="mt-6 text-3xl text-ink-950">Create your account</h1>
-      <p className="mt-2 text-ink-600">First — which of these is you?</p>
+      <h1 className="mt-6 text-3xl text-ink-950">{say('Create your account', 'Gumawa ng account')}</h1>
+      <p className="mt-2 text-ink-600">{say('First — which of these is you?', 'Una — alin dito ang swak sa iyo?')}</p>
       <div className="mt-7 space-y-3">
-        {ROLES.map(({ id, icon: Icon, title, blurb }) => (
+        {ROLES.map(({ id, icon: Icon, title, titleTl, blurb, blurbTl }) => (
           <button
             key={id}
             type="button"
@@ -422,8 +447,8 @@ function RoleStep({ onChoose }: { onChoose: (r: Role) => void }) {
               <Icon className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-bold text-ink-900">{title}</span>
-              <span data-option-sub className="mt-0.5 block text-sm text-ink-600">{blurb}</span>
+              <span className="block font-bold text-ink-900">{say(title, titleTl)}</span>
+              <span data-option-sub className="mt-0.5 block text-sm text-ink-600">{say(blurb, blurbTl)}</span>
             </span>
             <ArrowRight className="mt-3 h-4 w-4 shrink-0 text-ink-400 transition-transform group-hover:translate-x-1" />
           </button>
@@ -448,16 +473,23 @@ function SignUpEmailStep({
   submitting: boolean;
   error: string | null;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
       {onBack && (
         <button type="button" onClick={onBack} className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-ink-500 hover:text-ink-900">
-          <ArrowLeft className="h-4 w-4" /> Choose a different account type
+          <ArrowLeft className="h-4 w-4" /> {say('Choose a different account type', 'Pumili ng ibang account type')}
         </button>
       )}
       <ColorBar />
-      <h1 className="mt-6 text-3xl text-ink-950">Sign up</h1>
-      <p className="mt-2 text-ink-600">We&apos;ll check this address isn&apos;t already taken before you fill anything in.</p>
+      <h1 className="mt-6 text-3xl text-ink-950">{say('Sign up', 'Mag-sign up')}</h1>
+      <p className="mt-2 text-ink-600">
+        {say(
+          "We'll check this address isn't already taken before you fill anything in.",
+          'Titingnan muna namin kung wala pang gumagamit ng email na ito bago ka mag-fill out.',
+        )}
+      </p>
       <form
         className="mt-7 space-y-5"
         onSubmit={(e) => {
@@ -466,13 +498,14 @@ function SignUpEmailStep({
         }}
       >
         <TextField icon={Mail} type="email" name="email" autoComplete="email" label="Email address" placeholder="you@example.com" value={email} onChange={setEmail} autoFocus />
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-          Continue
+          {say('Continue', 'Tuloy')}
         </Button>
       </form>
       <p className="mt-5 text-xs text-ink-500">
-        By signing up you agree to our <Link to="/terms" className="font-bold underline underline-offset-2">Terms</Link> and{' '}
+        {say('By signing up you agree to our', 'Sa pag-sign up, sang-ayon ka sa aming')}{' '}
+        <Link to="/terms" className="font-bold underline underline-offset-2">Terms</Link> {say('and', 'at')}{' '}
         <Link to="/privacy" className="font-bold underline underline-offset-2">Privacy Policy</Link>.
       </p>
     </div>
@@ -485,20 +518,30 @@ function SignUpEmailStep({
  * So this leads with who they are and offers the way through.
  */
 function TakenStep({ email, onSignIn, onDifferent }: { email: string; onSignIn: () => void; onDifferent: () => void }) {
+  const say = useSay();
+  const voice = useVoice();
   return (
     <div className="animate-fade-up text-center">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sun-200 text-ink-950">
         <UserCheck className="h-7 w-7" />
       </span>
-      <h1 className="mt-6 text-3xl text-ink-950">You&apos;re already with us</h1>
+      <h1 className="mt-6 text-3xl text-ink-950">{say("You're already with us", 'Kasama ka na namin')}</h1>
       <p className="mt-3 text-ink-600">
-        <b className="break-all font-bold text-ink-900">{email}</b> already has a PrintAir account. Log in and everything you&apos;ve done is still there.
+        {voice === 'taglish' ? (
+          <>
+            May PrintAir account na ang <b className="break-all font-bold text-ink-900">{email}</b>. Mag-log in at nandiyan pa rin lahat ng ginawa mo.
+          </>
+        ) : (
+          <>
+            <b className="break-all font-bold text-ink-900">{email}</b> already has a PrintAir account. Log in and everything you&apos;ve done is still there.
+          </>
+        )}
       </p>
       <Button variant="primary" size="lg" fullWidth className="mt-7" onClick={onSignIn}>
-        Log in instead
+        {say('Log in instead', 'Mag-log in na lang')}
       </Button>
       <Button variant="secondary" size="lg" fullWidth className="mt-3" onClick={onDifferent}>
-        Use a different email
+        {say('Use a different email', 'Ibang email na lang')}
       </Button>
     </div>
   );
@@ -510,21 +553,29 @@ function TakenStep({ email, onSignIn, onDifferent }: { email: string; onSignIn: 
  * the entire fix for "I'm not sure whether I signed up at all".
  */
 function SentStep({ email, role }: { email: string; role: Role | null }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up text-center">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-leaf-300 text-ink-950">
         <MailCheck className="h-7 w-7" />
       </span>
-      <h1 className="mt-6 text-3xl text-ink-950">Check your email</h1>
+      <h1 className="mt-6 text-3xl text-ink-950">{say('Check your email', 'Tingnan ang email mo')}</h1>
       <p className="mt-3 text-ink-600">
-        Your account is created. We&apos;ve sent a confirmation link to <b className="break-all font-bold text-ink-900">{email}</b> — open it and you&apos;re in.
+        {say("Your account is created. We've sent a confirmation link to", 'Nagawa na ang account mo. Nagpadala kami ng confirmation link sa')}{' '}
+        <b className="break-all font-bold text-ink-900">{email}</b>{' '}
+        {say("— open it and you're in.", '— buksan ito at pasok ka na.')}
       </p>
       {role === 'designer' && (
-        <p className="mt-3 text-sm text-ink-500">Once confirmed, your application goes to our team for review before work can start.</p>
+        <p className="mt-3 text-sm text-ink-500">
+          {say(
+            'Once confirmed, your application goes to our team for review before work can start.',
+            'Pag na-confirm na, ire-review ng team namin ang application mo bago ka makapagsimula.',
+          )}
+        </p>
       )}
-      <p className="mt-5 text-sm text-ink-500">Nothing arrived after a few minutes? Check your spam folder.</p>
+      <p className="mt-5 text-sm text-ink-500">{say('Nothing arrived after a few minutes? Check your spam folder.', 'Wala pa rin pagkalipas ng ilang minuto? Tingnan ang spam folder mo.')}</p>
       <ButtonLink to="/" variant="secondary" size="lg" fullWidth className="mt-7">
-        Back to PrintAir
+        {say('Back to PrintAir', 'Bumalik sa PrintAir')}
       </ButtonLink>
     </div>
   );

@@ -86,7 +86,7 @@ keep it in English.
 |---|---|---|
 | DRAFT | Draft | Draft |
 | OPEN_FOR_QUOTES | Open for quotes | Bukas sa quotes |
-| PROVIDER_SELECTED | Partner selected | May napiling partner |
+| PROVIDER_SELECTED | Provider selected | May napiling partner |
 | IN_PROGRESS / IN_PRODUCTION | In progress / In production | Ginagawa na |
 | AWAITING_PAYMENT | Awaiting payment | Hinihintay ang bayad |
 | CONFIRMED | Confirmed | Kumpirmado |
@@ -96,9 +96,20 @@ keep it in English.
 | SUBMITTED (quote) | Awaiting decision | Hinihintay ang desisyon |
 | SELECTED / NOT_SELECTED | Selected / Not selected | Napili / Hindi napili |
 | WITHDRAWN | Withdrawn | Binawi |
-| pending_review | Under review | Nire-review pa |
-| rejected | Not approved | Hindi naaprubahan |
+| pending_review | Pending review | Nire-review pa |
+| rejected | Rejected | Hindi naaprubahan |
 | suspended | Suspended | Naka-suspend |
+| NEW / VIEWED / QUOTED / DECLINED (opportunity) | New / Viewed / Quoted / Declined | Bago / Nakita na / May quote na / Tinanggihan |
+| OPEN_FOR_PROPOSALS / DESIGNER_SELECTED | Open for proposals / Designer selected | Bukas sa proposals / May napiling designer |
+
+### Navigation
+
+| English | Taglish |
+|---|---|
+| My Projects / My Designs / My Profile | Mga project ko / Mga design ko / Profile ko |
+| My Orders / My Quotations | Mga order ko / Mga quotation ko |
+| New Opportunities / Active Projects / Completed Projects | Mga opportunity / Mga active project / Mga natapos |
+| Home, Settings, Business Profile, Job Board | (same in both) |
 
 ## Checking it
 

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { PackageCheck } from 'lucide-react';
 import { TOTAL_WORTH_SHOWING, getActivity } from './activity';
+import { useSay } from './prefs';
 
 /** The real number of orders delivered through PrintAir. Hidden until it is big enough to be worth saying. */
 export function DeliveredTotal() {
   const [total, setTotal] = useState(0);
+  const say = useSay();
   useEffect(() => {
     let live = true;
     void getActivity().then((a) => live && setTotal(a.deliveredTotal));
@@ -18,7 +20,7 @@ export function DeliveredTotal() {
       <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-leaf-200">
         <PackageCheck className="h-5 w-5" />
       </span>
-      {total.toLocaleString('en-PH')} orders delivered through PrintAir
+      {say(`${total.toLocaleString('en-PH')} orders delivered through PrintAir`, `${total.toLocaleString('en-PH')} orders na ang na-deliver sa PrintAir`)}
     </p>
   );
 }

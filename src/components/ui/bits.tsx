@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Download, Paperclip, Star, X } from 'lucide-react';
 import { InkLoader } from './Marks';
 import { formatBytes } from '@/lib/format';
+import { useSay } from '@/delight/prefs';
 
 /* ---------- Page header ---------- */
 
@@ -118,8 +119,9 @@ export function Badge({ tone = 'neutral', children, dot = true }: { tone?: Badge
 /* ---------- Stars ---------- */
 
 export function Stars({ rating, className = 'h-4 w-4' }: { rating: number; className?: string }) {
+  const say = useSay();
   return (
-    <span className="inline-flex gap-0.5" aria-label={`${rating} out of 5 stars`}>
+    <span className="inline-flex gap-0.5" aria-label={say(`${rating} out of 5 stars`, `${rating} sa 5 stars`)}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Star key={n} className={`${className} ${n <= Math.round(rating) ? 'fill-sun-400 text-sun-400' : 'fill-ink-100 text-ink-100'}`} />
       ))}
@@ -129,6 +131,7 @@ export function Stars({ rating, className = 'h-4 w-4' }: { rating: number; class
 
 export function StarInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const [hover, setHover] = useState(0);
+  const say = useSay();
   return (
     <div className="flex gap-1.5" onMouseLeave={() => setHover(0)}>
       {[1, 2, 3, 4, 5].map((n) => (
@@ -137,7 +140,7 @@ export function StarInput({ value, onChange }: { value: number; onChange: (n: nu
           type="button"
           onClick={() => onChange(n)}
           onMouseEnter={() => setHover(n)}
-          aria-label={`${n} star${n === 1 ? '' : 's'}`}
+          aria-label={say(`${n} star${n === 1 ? '' : 's'}`, `${n} star${n === 1 ? '' : 's'}`)}
           aria-pressed={value === n}
           className="rounded-xl p-1 transition-transform hover:scale-110 active:scale-95"
         >
@@ -191,6 +194,7 @@ export function FileRow({
   onRemove?: () => void;
   busy?: boolean;
 }) {
+  const say = useSay();
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-ink-50 py-2.5 pl-3 pr-2">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-ink-600 ring-1 ring-ink-900/5">
@@ -224,7 +228,7 @@ export function FileRow({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Remove ${name}`}
+          aria-label={say(`Remove ${name}`, `Tanggalin ang ${name}`)}
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-500 hover:bg-white hover:text-danger-600"
         >
           <X className="h-5 w-5" />

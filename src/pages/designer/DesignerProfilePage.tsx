@@ -19,9 +19,15 @@ import {
   type DesignerPortfolioItemRow,
 } from '@/lib/api/designer';
 import { DESIGN_SPECIALTIES } from '@/data/catalog';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
+
+const LOAD_FAILED = 'Could not load your profile.';
 
 export default function DesignerProfilePage() {
   const { designerProfile, refreshProfile } = useAuth();
+  const say = useSay();
+  const sayMsg = useSayMsg();
 
   const [portfolio, setPortfolio] = useState<DesignerPortfolioItemRow[]>([]);
   const [specialties, setSpecialties] = useState<string[]>([]);
@@ -51,7 +57,7 @@ export default function DesignerProfilePage() {
         setPortfolio(items);
         setSpecialties(specs);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load your profile.'))
+      .catch((e) => setError(e instanceof Error ? e.message : LOAD_FAILED))
       .finally(() => setLoading(false));
   }, [designerProfile]);
 
@@ -63,14 +69,14 @@ export default function DesignerProfilePage() {
   async function handleSave() {
     if (!designerProfile) return;
     setError(null);
-    if (!displayName.trim()) return setError('Enter the name customers will see.');
-    if (!city.trim()) return setError('Enter your city.');
-    if (specialties.length === 0) return setError('Choose at least one specialty.');
+    if (!displayName.trim()) return setError(say('Enter the name customers will see.', 'Ilagay ang pangalang makikita ng customers.'));
+    if (!city.trim()) return setError(say('Enter your city.', 'Ilagay ang city mo.'));
+    if (specialties.length === 0) return setError(say('Choose at least one specialty.', 'Pumili ng kahit isang specialty.'));
 
     const min = rateMin ? Number(rateMin) : null;
     const max = rateMax ? Number(rateMax) : null;
     if (min !== null && max !== null && max < min) {
-      return setError('Your maximum rate cannot be lower than your minimum.');
+      return setError(say('Your maximum rate cannot be lower than your minimum.', 'Hindi puwedeng mas mababa ang maximum rate mo sa minimum.'));
     }
 
     setSaving(true);
@@ -88,7 +94,7 @@ export default function DesignerProfilePage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save your profile.');
+      setError(e instanceof Error ? sayMsg(e.message) : say('Could not save your profile.', 'Hindi ma-save ang profile mo.'));
     } finally {
       setSaving(false);
     }
@@ -102,7 +108,7 @@ export default function DesignerProfilePage() {
     for (const file of Array.from(files)) {
       const problem = validatePortfolioFile(file);
       if (problem) {
-        setError(`${file.name}: ${problem}`);
+        setError(`${file.name}: ${sayMsg(problem)}`);
         return;
       }
     }
@@ -113,7 +119,7 @@ export default function DesignerProfilePage() {
       }
       await reloadPortfolio();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not upload that file.');
+      setError(e instanceof Error ? sayMsg(e.message) : say('Could not upload that file.', 'Hindi ma-upload ang file na iyan.'));
     } finally {
       setUploading(false);
       // No input to reset here: the Dropzone clears its own, so the same file can be picked again.
@@ -126,7 +132,7 @@ export default function DesignerProfilePage() {
       await deletePortfolioItem(item);
       await reloadPortfolio();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove that sample.');
+      setError(e instanceof Error ? sayMsg(e.message) : say('Could not remove that sample.', 'Hindi matanggal ang sample na iyan.'));
     }
   }
 
@@ -134,44 +140,49 @@ export default function DesignerProfilePage() {
     setSpecialties((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
   }
 
-  if (loading) return <PageLoader label="Loading your profile…" />;
+  if (loading) return <PageLoader label={say('Loading your profile…', 'Nilo-load ang profile mo…')} />;
 
   const pending = designerProfile?.status === 'pending_review';
+  // Errors from the load effect are stored as they came; translate them for display.
+  const errorText = error === LOAD_FAILED ? say(LOAD_FAILED, 'Hindi ma-load ang profile mo.') : error && sayMsg(error);
 
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title="My Profile"
+        title={say('My Profile', 'Profile Ko')}
         subtitle={
           pending
-            ? 'This is what a reviewer sees. Portfolio samples matter most.'
-            : 'This is what customers see when your proposal arrives.'
+            ? say('This is what a reviewer sees. Portfolio samples matter most.', 'Ito ang makikita ng reviewer. Pinakamahalaga ang portfolio samples.')
+            : say('This is what customers see when your proposal arrives.', 'Ito ang makikita ng customers kapag dumating ang proposal mo.')
         }
       />
 
       {error && (
         <div className="mb-5">
-          <FormError>{error}</FormError>
+          <FormError>{errorText}</FormError>
         </div>
       )}
 
       {/* Portfolio first: it is the thing that decides the application. */}
       <section>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-2xl text-ink-950">Portfolio</h2>
+          <h2 className="text-2xl text-ink-950">{say('Portfolio', 'Portfolio')}</h2>
           {portfolio.length > 0 && (
             <span className="rounded-full bg-grape-100 px-3 py-1 text-sm font-extrabold text-grape-800">
-              {portfolio.length} {portfolio.length === 1 ? 'sample' : 'samples'}
+              {say(`${portfolio.length} ${portfolio.length === 1 ? 'sample' : 'samples'}`, `${portfolio.length} ${portfolio.length === 1 ? 'sample' : 'samples'}`)}
             </span>
           )}
         </div>
         <p className="mt-1.5 text-sm text-ink-600">
-          JPG, PNG, WebP, or PDF, up to 10MB each. Reviewers look for print-ready work — correct bleed, resolution, and format.
+          {say(
+            'JPG, PNG, WebP, or PDF, up to 10MB each. Reviewers look for print-ready work — correct bleed, resolution, and format.',
+            'JPG, PNG, WebP, o PDF, hanggang 10MB bawat isa. Print-ready na work ang hinahanap ng reviewers — tamang bleed, resolution at format.',
+          )}
         </p>
 
         {portfolio.length === 0 ? (
           <div className="mt-4 rounded-3xl bg-grape-50 px-6 py-8 text-center font-medium text-grape-900 ring-1 ring-grape-200/70">
-            No samples yet. Three or more gives a reviewer enough to judge.
+            {say('No samples yet. Three or more gives a reviewer enough to judge.', 'Wala pang samples. Sapat na sa reviewer ang tatlo o higit pa para makapag-desisyon.')}
           </div>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -200,7 +211,7 @@ export default function DesignerProfilePage() {
                 <button
                   type="button"
                   onClick={() => handleDelete(item)}
-                  aria-label={`Remove ${item.file_name}`}
+                  aria-label={say(`Remove ${item.file_name}`, `Tanggalin ang ${item.file_name}`)}
                   className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-ink-700 shadow-soft transition-colors hover:bg-danger-50 hover:text-danger-600 active:scale-95"
                 >
                   <Trash2 className="h-5 w-5" />
@@ -215,8 +226,8 @@ export default function DesignerProfilePage() {
             onFiles={handleUpload}
             accept="image/jpeg,image/png,image/webp,application/pdf"
             multiple
-            title="Add samples"
-            hint="JPG, PNG, WebP or PDF — up to 10MB each"
+            title={say('Add samples', 'Mag-add ng samples')}
+            hint={say('JPG, PNG, WebP or PDF — up to 10MB each', 'JPG, PNG, WebP o PDF — hanggang 10MB bawat isa')}
             busy={uploading}
             tone="magenta"
           />
@@ -224,24 +235,24 @@ export default function DesignerProfilePage() {
       </section>
 
       <Card className="mt-8">
-        <CardTitle>Details</CardTitle>
+        <CardTitle>{say('Details', 'Details')}</CardTitle>
 
         <div className="mt-5 space-y-5">
-          <TextField label="Name customers see" value={displayName} onChange={setDisplayName} />
-          <TextField label="City" value={city} onChange={setCity} />
+          <TextField label={say('Name customers see', 'Pangalang makikita ng customers')} value={displayName} onChange={setDisplayName} />
+          <TextField label={say('City', 'City')} value={city} onChange={setCity} />
 
           <TextAreaField
-            label="About your work"
+            label={say('About your work', 'Tungkol sa work mo')}
             value={bio}
             onChange={setBio}
             rows={3}
-            placeholder="What you specialise in, and the kind of brands you work with."
+            placeholder={say('What you specialise in, and the kind of brands you work with.', 'Ano ang specialty mo, at anong klaseng brands ang hawak mo.')}
           />
 
-          <Field label="What you design" hint="This is how design requests are matched to you.">
+          <Field label={say('What you design', 'Ano ang dine-design mo')} hint={say('This is how design requests are matched to you.', 'Dito nakabase kung aling design requests ang mapupunta sa iyo.')}>
             <div className="flex flex-wrap gap-2 pb-0.5">
               {DESIGN_SPECIALTIES.map((s) => (
-                <Chip key={s.id} selected={specialties.includes(s.id)} onClick={() => toggleSpecialty(s.id)} title={s.tagline}>
+                <Chip key={s.id} selected={specialties.includes(s.id)} onClick={() => toggleSpecialty(s.id)} title={say(s.tagline, s.taglineTl ?? s.tagline)}>
                   {s.name}
                 </Chip>
               ))}
@@ -251,25 +262,25 @@ export default function DesignerProfilePage() {
           {/* Number-ish fields keep digits and the decimal point only, as before. */}
           <div className="grid gap-5 sm:grid-cols-3">
             <TextField
-              label="Typical turnaround (days)"
+              label={say('Typical turnaround (days)', 'Karaniwang turnaround (days)')}
               value={turnaround}
               onChange={(v) => setTurnaround(v.replace(/[^\d.]/g, ''))}
               inputMode="numeric"
             />
-            <TextField label="Rate from (₱)" value={rateMin} onChange={(v) => setRateMin(v.replace(/[^\d.]/g, ''))} inputMode="decimal" />
-            <TextField label="Rate to (₱)" value={rateMax} onChange={(v) => setRateMax(v.replace(/[^\d.]/g, ''))} inputMode="decimal" />
+            <TextField label={say('Rate from (₱)', 'Rate mula (₱)')} value={rateMin} onChange={(v) => setRateMin(v.replace(/[^\d.]/g, ''))} inputMode="decimal" />
+            <TextField label={say('Rate to (₱)', 'Rate hanggang (₱)')} value={rateMax} onChange={(v) => setRateMax(v.replace(/[^\d.]/g, ''))} inputMode="decimal" />
           </div>
 
           {/* Same message as the top of the page, repeated here so it is in view next to the button on a phone. */}
-          <FormError>{error}</FormError>
+          <FormError>{errorText}</FormError>
 
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={handleSave} loading={saving} size="lg">
-              Save changes
+              {say('Save changes', 'I-save ang changes')}
             </Button>
             {saved && (
               <span className="inline-flex animate-fade-in items-center gap-1.5 rounded-full bg-leaf-100 px-3 py-1.5 text-sm font-bold text-leaf-800">
-                <Check className="h-4 w-4" strokeWidth={2.75} /> Saved
+                <Check className="h-4 w-4" strokeWidth={2.75} /> {say('Saved', 'Na-save na')}
               </span>
             )}
           </div>

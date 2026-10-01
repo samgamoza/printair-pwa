@@ -4,6 +4,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
 import { useDialogs } from '@/components/ui/dialogs';
 import { shareImage } from './share';
+import { useSay } from './prefs';
 
 /**
  * A ready-to-post picture for Stories and feeds once an order is delivered. The customer's own
@@ -27,7 +28,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-async function draw(canvas: HTMLCanvasElement, opts: { title: string; category: string; caption: string; photo: HTMLImageElement | null }) {
+async function draw(canvas: HTMLCanvasElement, opts: { title: string; category: string; caption: string; photo: HTMLImageElement | null; credit?: string }) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   await document.fonts?.ready;
@@ -108,21 +109,23 @@ async function draw(canvas: HTMLCanvasElement, opts: { title: string; category: 
   ctx.fillStyle = '#716b8c';
   ctx.font = `700 40px ${sans}`;
   ctx.textAlign = 'right';
-  ctx.fillText('Printed via PrintAir', W - px, H - 128);
+  ctx.fillText(opts.credit ?? 'Printed via PrintAir', W - px, H - 128);
   ctx.textAlign = 'left';
 }
 
 export function ShareCardSheet({ open, onClose, title, category }: { open: boolean; onClose: () => void; title: string; category: string }) {
   const { toast } = useDialogs();
+  const say = useSay();
+  const credit = say('Printed via PrintAir', 'Na-print via PrintAir');
   const canvas = useRef<HTMLCanvasElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
-  const [caption, setCaption] = useState('Fresh from the press! Our new prints just arrived.');
+  const [caption, setCaption] = useState(() => say('Fresh from the press! Our new prints just arrived.', 'Fresh from the press! Dumating na ang bago naming prints.'));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (open && canvas.current) void draw(canvas.current, { title, category, caption, photo });
-  }, [open, title, category, caption, photo]);
+    if (open && canvas.current) void draw(canvas.current, { title, category, caption, photo, credit });
+  }, [open, title, category, caption, photo, credit]);
 
   function pick(list: FileList | null) {
     const f = list?.[0];
@@ -143,9 +146,9 @@ export function ShareCardSheet({ open, onClose, title, category }: { open: boole
       const blob = await new Promise<Blob | null>((res) => canvas.current!.toBlob(res, 'image/jpeg', 0.92));
       if (!blob) throw new Error('no image');
       const how = await shareImage(blob, 'printair-delivered.jpg', `${caption} #PrintAir`);
-      if (how === 'downloaded') toast('Saved to your downloads. Post it anywhere!', 'success');
+      if (how === 'downloaded') toast(say('Saved to your downloads. Post it anywhere!', 'Na-save na sa downloads mo. I-post mo kahit saan!'), 'success');
     } catch {
-      toast("Couldn't make the picture on this device.", 'error');
+      toast(say("Couldn't make the picture on this device.", 'Hindi magawa ang picture sa device na ito.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -155,21 +158,21 @@ export function ShareCardSheet({ open, onClose, title, category }: { open: boole
     <Sheet open={open} onClose={onClose} size="sm" labelledBy="share-card-title">
       <div className="px-6 pb-8 pt-6 sm:px-8 sm:pt-8">
         <h2 id="share-card-title" className="pr-12 text-2xl text-ink-950">
-          Show it off
+          {say('Show it off', 'I-flex mo na')}
         </h2>
-        <p className="mt-2 text-ink-600">A ready-to-post picture for your Stories. Add a photo of the real thing to make it yours.</p>
+        <p className="mt-2 text-ink-600">{say('A ready-to-post picture for your Stories. Add a photo of the real thing to make it yours.', 'Ready-to-post na picture para sa Stories mo. Mag-add ng photo ng totoong item para sa iyo talaga.')}</p>
         <canvas ref={canvas} width={W} height={H} className="mx-auto mt-5 w-48 rounded-2xl shadow-card ring-1 ring-ink-900/10" />
         <input ref={picker} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files)} />
         <label className="mt-5 block text-sm font-bold text-ink-800" htmlFor="share-caption">
-          Your caption
+          {say('Your caption', 'Ang caption mo')}
         </label>
         <textarea id="share-caption" rows={2} maxLength={140} value={caption} onChange={(e) => setCaption(e.target.value)} className="control mt-1.5" />
         <div className="mt-5 flex gap-2.5">
           <Button variant="secondary" size="lg" icon={<ImagePlus className="h-5 w-5" />} onClick={() => picker.current?.click()}>
-            {photo ? 'Change photo' : 'Add photo'}
+            {photo ? say('Change photo', 'Palitan ang photo') : say('Add photo', 'Mag-add ng photo')}
           </Button>
           <Button variant="accent" size="lg" fullWidth loading={busy} icon={<Share2 className="h-5 w-5" />} onClick={share}>
-            Share
+            {say('Share', 'I-share')}
           </Button>
         </div>
       </div>

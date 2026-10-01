@@ -6,8 +6,10 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/bits';
 import { useAuth } from '@/contexts/AuthContext';
 import { requestPasswordReset } from '@/lib/api/auth';
+import { useSay } from '@/delight/prefs';
 
 export default function PartnerSettingsPage() {
+  const say = useSay();
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [sending, setSending] = useState(false);
@@ -26,15 +28,15 @@ export default function PartnerSettingsPage() {
 
   return (
     <div className="max-w-lg">
-      <PageHeader title="Settings" />
+      <PageHeader title={say('Settings', 'Settings')} />
 
       <Card>
-        <p className="slug text-ink-500">Account email</p>
+        <p className="slug text-ink-500">{say('Account email', 'Email ng account')}</p>
         <p className="mt-2 flex items-center gap-2.5 break-all font-bold text-ink-900">
           <Mail className="h-5 w-5 shrink-0 text-ink-400" /> {profile?.email}
         </p>
         <Button variant="secondary" fullWidth className="mt-5" onClick={handleResetPassword} loading={sending} disabled={sending || sent}>
-          {sent ? 'Reset link sent' : 'Send password reset link'}
+          {sent ? say('Reset link sent', 'Naipadala na ang reset link') : say('Send password reset link', 'Ipadala ang password reset link')}
         </Button>
       </Card>
 
@@ -49,7 +51,7 @@ export default function PartnerSettingsPage() {
         }}
         icon={<LogOut className="h-5 w-5" />}
       >
-        Sign out
+        {say('Sign out', 'Mag-log out')}
       </Button>
     </div>
   );

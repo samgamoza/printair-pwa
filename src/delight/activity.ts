@@ -48,28 +48,48 @@ const BUSINESS: Record<string, string> = {
   corporate: 'A company',
 };
 
-export function describe(event: ActivityEvent): string {
+/** Taglish forms of BUSINESS, for display only. */
+const BUSINESS_TL: Record<string, string> = {
+  product: 'Isang product brand',
+  food: 'Isang food business',
+  coffee: 'Isang coffee shop',
+  bakery: 'Isang bakery',
+  beauty: 'Isang beauty brand',
+  retail: 'Isang retail shop',
+  corporate: 'Isang company',
+};
+
+type Say = (en: string, tl: string) => string;
+const english: Say = (en) => en;
+
+export function describe(event: ActivityEvent, say: Say = english): string {
   const who = (event.category && BUSINESS[event.category]) || 'A business';
+  const whoTl = (event.category && BUSINESS_TL[event.category]) || 'Isang business';
   const where = event.city ? ` in ${event.city}` : '';
+  const whereTl = event.city ? ` sa ${event.city}` : '';
   switch (event.kind) {
     case 'project_posted':
-      return `${who}${where} just posted a print project`;
+      return say(`${who}${where} just posted a print project`, `${whoTl}${whereTl} ang kaka-post lang ng print project`);
     case 'quotes_received': {
       const n = Number(event.quotes) || 0;
-      return n > 1 ? `${who}${where} just received ${n} quotes` : `${who}${where} just received a quote`;
+      return n > 1
+        ? say(`${who}${where} just received ${n} quotes`, `${whoTl}${whereTl} ang nakatanggap ng ${n} quotes`)
+        : say(`${who}${where} just received a quote`, `${whoTl}${whereTl} ang nakatanggap ng quote`);
     }
     case 'order_delivered':
-      return event.partner ? `${event.partner} just delivered an order` : `An order${where} was just delivered`;
+      return event.partner
+        ? say(`${event.partner} just delivered an order`, `Kaka-deliver lang ng ${event.partner} ng isang order`)
+        : say(`An order${where} was just delivered`, `May order${whereTl} na kaka-deliver lang`);
   }
 }
 
-export function ago(at: string, now = Date.now()): string {
+export function ago(at: string, now = Date.now(), say: Say = english): string {
   const mins = Math.max(0, Math.round((now - new Date(at).getTime()) / 60_000));
-  if (mins < 2) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 2) return say('just now', 'ngayon lang');
+  if (mins < 60) return say(`${mins} min ago`, `${mins} min ang nakalipas`);
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  return 'yesterday';
+  if (hours < 24) return say(`${hours} hr ago`, `${hours} hr ang nakalipas`);
+  return say('yesterday', 'kahapon');
 }
 
 /** Keeps only well-formed, recent events, newest first. Anything unexpected from the server is dropped, not shown. */

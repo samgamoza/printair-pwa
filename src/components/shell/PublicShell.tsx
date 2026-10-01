@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Logo } from '@/components/ui/Marks';
 import { Avatar } from '@/components/ui/bits';
 import { AccountSheet } from './AccountSheet';
+import { useSay } from '@/delight/prefs';
 
 /**
  * Frame for pages anyone can open: directories, public profiles, checkout.
@@ -26,6 +27,7 @@ export function PublicShell({
   const { session, profile } = useAuth();
   const navigate = useNavigate();
   const [accountOpen, setAccountOpen] = useState(false);
+  const say = useSay();
 
   return (
     <div className="min-h-[100dvh] bg-paper-200">
@@ -34,7 +36,7 @@ export function PublicShell({
           <div className={`mx-auto flex h-14 items-center gap-2 px-4 sm:h-16 sm:px-8 ${width}`}>
             <button
               type="button"
-              aria-label={back ? back.label : 'Back'}
+              aria-label={back ? back.label : say('Back', 'Bumalik')}
               onClick={() => (back ? navigate(back.to) : window.history.length > 1 ? navigate(-1) : navigate('/'))}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-700 hover:bg-ink-100 active:scale-95"
             >
@@ -44,7 +46,7 @@ export function PublicShell({
               <Logo size="h-10" />
             </Link>
             <LanguageToggle />
-            <button type="button" onClick={() => setAccountOpen(true)} aria-label="Account" className="rounded-full active:scale-95">
+            <button type="button" onClick={() => setAccountOpen(true)} aria-label={say('Account', 'Account')} className="rounded-full active:scale-95">
               {session && profile ? (
                 <Avatar name={profile.full_name} className="h-9 w-9 text-xs" />
               ) : (

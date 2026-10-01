@@ -7,13 +7,12 @@ import { QuoteStatusBadge } from '@/components/dashboard/StatusBadge';
 import { QuoteForm } from '@/components/dashboard/QuoteForm';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPartnerQuotes, type QuoteWithProject } from '@/lib/api/quotes';
-import { CATEGORIES } from '@/data/catalog';
-
-function categoryName(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.name ?? id;
-}
+import { categoryNameFor } from '@/data/catalog';
+import { useSay, useVoice } from '@/delight/prefs';
 
 export default function MyQuotationsPage() {
+  const say = useSay();
+  const voice = useVoice();
   const { partnerProfile } = useAuth();
   const [quotes, setQuotes] = useState<QuoteWithProject[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +28,12 @@ export default function MyQuotationsPage() {
     load();
   }, [load]);
 
-  const header = <PageHeader title="My Quotations" subtitle={<>Everything you&apos;ve quoted, in progress or decided.</>} />;
+  const header = (
+    <PageHeader
+      title={say('My Quotations', 'Mga quotation ko')}
+      subtitle={<>{say("Everything you've quoted, in progress or decided.", 'Lahat ng na-quote mo, ongoing man o may desisyon na.')}</>}
+    />
+  );
 
   if (loading) {
     return (
@@ -45,7 +49,9 @@ export default function MyQuotationsPage() {
       {header}
 
       {quotes.length === 0 ? (
-        <EmptyState pip icon={FileText} tone="cyan" title="No quotations yet." body="Submit one from a new opportunity." />
+        <EmptyState pip icon={FileText} tone="cyan" title={say('No quotations yet.', 'Wala pang quotation.')}
+          body={say('Submit one from a new opportunity.', 'Mag-submit mula sa isang bagong opportunity.')}
+        />
       ) : (
         <div className="space-y-3">
           {quotes.map((q) => {
@@ -62,7 +68,7 @@ export default function MyQuotationsPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="slug text-ink-500">{categoryName(q.project.category)}</p>
+                      <p className="slug text-ink-500">{categoryNameFor(q.project.category, voice)}</p>
                       <h2 className="mt-1.5 truncate text-xl text-ink-950">{q.project.title}</h2>
                     </div>
                     <QuoteStatusBadge status={q.status} />
@@ -72,11 +78,11 @@ export default function MyQuotationsPage() {
                       {q.total_price != null ? (
                         <p className="font-display text-2xl font-extrabold text-ink-950">{peso(q.total_price)}</p>
                       ) : (
-                        <p className="text-sm font-bold text-ink-600">No price entered yet</p>
+                        <p className="text-sm font-bold text-ink-600">{say('No price entered yet', 'Wala pang presyo')}</p>
                       )}
-                      <p className="mt-0.5 text-sm font-medium text-ink-500">Updated {formatDate(q.updated_at)}</p>
+                      <p className="mt-0.5 text-sm font-medium text-ink-500">{say(`Updated ${formatDate(q.updated_at)}`, `Na-update ${formatDate(q.updated_at)}`)}</p>
                     </div>
-                    <span className="text-sm font-bold text-ink-700">{open ? 'Hide' : q.status === 'DRAFT' || q.status === 'SUBMITTED' ? 'Open' : 'Details'}</span>
+                    <span className="text-sm font-bold text-ink-700">{open ? say('Hide', 'Itago') : q.status === 'DRAFT' || q.status === 'SUBMITTED' ? say('Open', 'Buksan') : say('Details', 'Details')}</span>
                     <ChevronDown className={`h-5 w-5 shrink-0 text-ink-400 transition-transform ${open ? 'rotate-180' : ''}`} />
                   </div>
                 </button>

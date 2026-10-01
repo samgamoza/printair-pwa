@@ -7,8 +7,12 @@ import { FormError } from '@/components/ui/states';
 import { useDialogs } from '@/components/ui/dialogs';
 import { updateQuote, submitQuote, withdrawQuote, type QuoteRow } from '@/lib/api/quotes';
 import { validateQuoteForSubmit } from '@/lib/validation';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: () => void }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   const editable = quote.status === 'DRAFT' || quote.status === 'SUBMITTED';
   const [totalPrice, setTotalPrice] = useState(quote.total_price != null ? String(quote.total_price) : '');
   const [downPaymentPct, setDownPaymentPct] = useState(quote.down_payment_pct != null ? String(quote.down_payment_pct) : '');
@@ -40,7 +44,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
       await persist();
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save your quotation.');
+      setError(e instanceof Error ? e.message : say('Could not save your quotation.', 'Hindi ma-save ang quotation mo.'));
     } finally {
       setBusy(null);
     }
@@ -64,7 +68,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
       await submitQuote(quote.id);
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not submit your quotation.');
+      setError(e instanceof Error ? e.message : say('Could not submit your quotation.', 'Hindi ma-submit ang quotation mo.'));
     } finally {
       setBusy(null);
     }
@@ -73,10 +77,10 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
   async function handleWithdraw() {
     if (
       !(await confirm({
-        title: 'Withdraw this quotation?',
-        body: 'The customer will no longer see it.',
-        confirmLabel: 'Withdraw',
-        cancelLabel: 'Keep it',
+        title: say('Withdraw this quotation?', 'Bawiin ang quotation na ito?'),
+        body: say('The customer will no longer see it.', 'Hindi na ito makikita ng customer.'),
+        confirmLabel: say('Withdraw', 'Bawiin'),
+        cancelLabel: say('Keep it', 'Huwag na'),
         tone: 'danger',
       }))
     )
@@ -87,7 +91,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
       await withdrawQuote(quote.id);
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not withdraw your quotation.');
+      setError(e instanceof Error ? e.message : say('Could not withdraw your quotation.', 'Hindi mabawi ang quotation mo.'));
     } finally {
       setBusy(null);
     }
@@ -100,7 +104,16 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
         <p className={`flex items-start gap-3 font-bold ${won ? 'text-leaf-800' : 'text-ink-600'}`}>
           {won && <Trophy className="mt-0.5 h-5 w-5 shrink-0 text-leaf-600" />}
           <span>
-            This quotation is {won ? 'selected — you won this project.' : quote.status.toLowerCase().replace('_', ' ') + '.'}
+            {won
+              ? say('This quotation is selected — you won this project.', 'Napili ang quotation na ito — sa iyo ang project na ito.')
+              : say(
+                  `This quotation is ${quote.status.toLowerCase().replace('_', ' ')}.`,
+                  quote.status === 'WITHDRAWN'
+                    ? 'Binawi na ang quotation na ito.'
+                    : quote.status === 'NOT_SELECTED'
+                      ? 'Hindi napili ang quotation na ito.'
+                      : `Ang quotation na ito ay ${quote.status.toLowerCase().replace('_', ' ')}.`,
+                )}
           </span>
         </p>
       </Card>
@@ -109,12 +122,12 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
 
   return (
     <Card>
-      <CardTitle>{quote.status === 'DRAFT' ? 'Prepare your quotation' : 'Edit your quotation'}</CardTitle>
-      <p className="mt-1.5 text-sm text-ink-600">Amounts shown are quoted in Philippine Pesos (₱). Payment happens outside PrintAir.</p>
+      <CardTitle>{quote.status === 'DRAFT' ? say('Prepare your quotation', 'Ihanda ang quotation mo') : say('Edit your quotation', 'I-edit ang quotation mo')}</CardTitle>
+      <p className="mt-1.5 text-sm text-ink-600">{say('Amounts shown are quoted in Philippine Pesos (₱). Payment happens outside PrintAir.', 'Naka-Philippine Pesos (₱) ang mga amount. Sa labas ng PrintAir nangyayari ang payment.')}</p>
 
       <div className="mt-5 space-y-5">
         <TextField
-          label="Total price (₱)"
+          label={say('Total price (₱)', 'Kabuuang presyo (₱)')}
           type="number"
           inputMode="decimal"
           value={totalPrice}
@@ -123,7 +136,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
         />
         <div className="grid grid-cols-2 gap-3">
           <TextField
-            label="Down payment (%)"
+            label={say('Down payment (%)', 'Down payment (%)')}
             type="number"
             inputMode="decimal"
             value={downPaymentPct}
@@ -131,7 +144,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
             placeholder="50"
           />
           <TextField
-            label="Turnaround (days)"
+            label={say('Turnaround (days)', 'Turnaround (tagal ng paggawa, araw)')}
             type="number"
             inputMode="numeric"
             value={turnaroundDays}
@@ -140,24 +153,24 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
           />
         </div>
         <div className="grid gap-5 sm:grid-cols-2 sm:gap-3">
-          <TextField label="Estimated completion" type="date" value={estimatedCompletion} onChange={setEstimatedCompletion} />
-          <TextField label="Valid until" type="date" value={validUntil} onChange={setValidUntil} />
+          <TextField label={say('Estimated completion', 'Tantyang tapos')} type="date" value={estimatedCompletion} onChange={setEstimatedCompletion} />
+          <TextField label={say('Valid until', 'Valid hanggang')} type="date" value={validUntil} onChange={setValidUntil} />
         </div>
         <div>
-          <Switch checked={deliveryAvailable} onChange={(v) => setDeliveryAvailable(v)} label="Delivery available" />
-          <p className="mt-1.5 text-sm text-ink-500">{deliveryAvailable ? 'Delivery available' : 'Pickup only'}</p>
+          <Switch checked={deliveryAvailable} onChange={(v) => setDeliveryAvailable(v)} label={say('Delivery available', 'May delivery')} />
+          <p className="mt-1.5 text-sm text-ink-500">{deliveryAvailable ? say('Delivery available', 'May delivery') : say('Pickup only', 'Pickup lang')}</p>
         </div>
         <TextAreaField
-          label="Note to customer (optional)"
+          label={say('Note to customer (optional)', 'Note sa customer (opsyonal)')}
           value={note}
           onChange={setNote}
           rows={2}
-          placeholder="What's included, or anything the customer should know."
+          placeholder={say("What's included, or anything the customer should know.", 'Ano ang kasama, o anumang dapat malaman ng customer.')}
         />
       </div>
 
       <div className="mt-5 space-y-3">
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
           <Button
             variant="accent"
@@ -167,7 +180,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
             icon={<Send className="h-4 w-4" />}
             className="sm:order-2"
           >
-            Submit quotation
+            {say('Submit quotation', 'I-submit ang quotation')}
           </Button>
           <Button
             variant="secondary"
@@ -177,7 +190,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
             icon={<Save className="h-4 w-4" />}
             className="sm:order-1"
           >
-            Save draft
+            {say('Save draft', 'I-save ang draft')}
           </Button>
           {quote.status === 'SUBMITTED' && (
             <Button
@@ -188,7 +201,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
               icon={<Ban className="h-4 w-4" />}
               className="sm:order-3"
             >
-              Withdraw
+              {say('Withdraw', 'Bawiin')}
             </Button>
           )}
         </div>

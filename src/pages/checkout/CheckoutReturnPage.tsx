@@ -6,6 +6,7 @@ import { Logo, ColorBar, InkLoader } from '@/components/ui/Marks';
 import { Button } from '@/components/ui/Button';
 import { supabase } from '@/lib/api/client';
 import { getBookingPayment, getDesignBookingPayment } from '@/lib/api/payments';
+import { useSay } from '@/delight/prefs';
 
 type Outcome = 'checking' | 'paid' | 'not-paid' | 'not-found';
 
@@ -20,6 +21,7 @@ const POLL_INTERVAL_MS = 1500;
  */
 export default function CheckoutReturnPage() {
   const [params] = useSearchParams();
+  const say = useSay();
   const orderId = params.get('order');
   const cancelled = params.get('cancelled') === '1';
   const kind = params.get('kind') === 'design' ? 'design' : 'print';
@@ -86,10 +88,10 @@ export default function CheckoutReturnPage() {
         {outcome === 'checking' && (
           <div className="animate-fade-in" aria-live="polite">
             <div className="flex h-20 items-center justify-center">
-              <InkLoader className="[&>span]:h-4 [&>span]:w-4" label="Confirming your payment" />
+              <InkLoader className="[&>span]:h-4 [&>span]:w-4" label={say('Confirming your payment', 'Kinukumpirma ang payment mo')} />
             </div>
-            <h1 className="mt-6 text-3xl text-ink-950">Confirming your payment…</h1>
-            <p className="mt-2 text-ink-600">This only takes a moment.</p>
+            <h1 className="mt-6 text-3xl text-ink-950">{say('Confirming your payment…', 'Kinukumpirma ang payment mo…')}</h1>
+            <p className="mt-2 text-ink-600">{say('This only takes a moment.', 'Sandali lang ito.')}</p>
           </div>
         )}
 
@@ -101,14 +103,14 @@ export default function CheckoutReturnPage() {
                 <Check className="h-9 w-9" strokeWidth={3} />
               </span>
             </span>
-            <h1 className="mt-6 text-3xl text-ink-950">Platform fee received</h1>
+            <h1 className="mt-6 text-3xl text-ink-950">{say('Platform fee received', 'Natanggap na ang platform fee')}</h1>
             <p className="mt-2 text-ink-600">
               {kind === 'design'
-                ? 'Your commission is confirmed. The designer has been notified.'
-                : 'Your order is confirmed. The printing partner has been notified.'}
+                ? say('Your commission is confirmed. The designer has been notified.', 'Kumpirmado na ang commission mo. Na-notify na ang designer.')
+                : say('Your order is confirmed. The printing partner has been notified.', 'Kumpirmado na ang order mo. Na-notify na ang printing partner.')}
             </p>
             <Button variant="primary" size="lg" fullWidth className="mt-7" onClick={() => (window.location.href = backHref)}>
-              {kind === 'design' ? 'Go to my design request' : 'Go to my project'}
+              {kind === 'design' ? say('Go to my design request', 'Pumunta sa design request ko') : say('Go to my project', 'Pumunta sa project ko')}
             </Button>
           </div>
         )}
@@ -118,10 +120,12 @@ export default function CheckoutReturnPage() {
             <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-danger-100 text-danger-600">
               <X className="h-9 w-9" strokeWidth={3} />
             </span>
-            <h1 className="mt-6 text-3xl text-ink-950">{cancelled ? 'Payment cancelled' : 'Payment not completed'}</h1>
-            <p className="mt-2 text-ink-600">No charge was made. You can try again from the same page.</p>
+            <h1 className="mt-6 text-3xl text-ink-950">{cancelled ? say('Payment cancelled', 'Kinansela ang payment') : say('Payment not completed', 'Hindi natapos ang payment')}</h1>
+            <p className="mt-2 text-ink-600">
+              {say('No charge was made. You can try again from the same page.', 'Walang na-charge. Puwede mong subukan ulit mula sa parehong page.')}
+            </p>
             <Button variant="primary" size="lg" fullWidth className="mt-7" onClick={() => (window.location.href = backHref)}>
-              {kind === 'design' ? 'Back to my design request' : 'Back to my project'}
+              {kind === 'design' ? say('Back to my design request', 'Bumalik sa design request ko') : say('Back to my project', 'Bumalik sa project ko')}
             </Button>
           </div>
         )}
@@ -131,13 +135,13 @@ export default function CheckoutReturnPage() {
             <span className="mx-auto flex h-16 w-16 -rotate-6 items-center justify-center rounded-3xl bg-sun-200 text-ink-950">
               <SearchX className="h-8 w-8" strokeWidth={1.75} />
             </span>
-            <h1 className="mt-6 text-3xl text-ink-950">Something went wrong</h1>
-            <p className="mt-2 text-ink-600">We couldn&apos;t find that checkout session.</p>
+            <h1 className="mt-6 text-3xl text-ink-950">{say('Something went wrong', 'May nagkaproblema')}</h1>
+            <p className="mt-2 text-ink-600">{say('We couldn\'t find that checkout session.', 'Hindi namin mahanap ang checkout session na iyan.')}</p>
             <Link
               to="/dashboard"
               className="mt-5 inline-flex min-h-11 items-center rounded-full px-4 font-bold text-magenta-700 transition-colors hover:bg-magenta-50 active:scale-95"
             >
-              Back to my projects
+              {say('Back to my projects', 'Bumalik sa projects ko')}
             </Link>
           </div>
         )}

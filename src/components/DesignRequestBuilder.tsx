@@ -7,6 +7,8 @@ import { Dropzone } from '@/components/ui/Dropzone';
 import { FileRow } from '@/components/ui/bits';
 import { FormError } from '@/components/ui/states';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 import { DESIGN_NEEDS } from '@/data/catalog';
 import { useFlowSkin } from '@/lib/look';
 import { withNeeds, primarySpecialtyFor, describeNeeds, titleForNeeds } from '@/delight/designNeeds';
@@ -33,6 +35,8 @@ import {
  */
 export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { profile } = useAuth();
+  const say = useSay();
+  const sayMsg = useSayMsg();
   // Everything the customer needs, in their words. The one specialty column
   // gets whichever discipline covers most of the list; the full list rides in
   // the notes (see delight/designNeeds.ts).
@@ -75,7 +79,7 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
     for (const file of picked) {
       const problem = validateBriefFile(file);
       if (problem) {
-        setError(`${file.name}: ${problem}`);
+        setError(`${file.name}: ${sayMsg(problem)}`);
         return;
       }
     }
@@ -88,11 +92,16 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
     // The shared validator still asks for a "specialty"; the form asks for
     // needs. Same check, said the way this screen says it.
     if (needs.length === 0) {
-      setError('Choose at least one design need.');
+      setError(say('Choose at least one design need.', 'Pumili ng kahit isang design need.'));
       return;
     }
     if (needs.includes('other') && !otherNeed.trim()) {
-      setError('Tell us what else you need designed, or unselect "Something else".');
+      setError(
+        say(
+          'Tell us what else you need designed, or unselect "Something else".',
+          'Sabihin kung ano pa ang ipapa-design mo, o i-unselect ang "Iba pa".',
+        ),
+      );
       return;
     }
     // The backend insists on a description (submit_design_request raises
@@ -106,7 +115,12 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
       return;
     }
     if (budgetMin && budgetMax && Number(budgetMax) < Number(budgetMin)) {
-      setError('Your maximum budget cannot be lower than your minimum.');
+      setError(
+        say(
+          'Your maximum budget cannot be lower than your minimum.',
+          'Hindi puwedeng mas mababa ang maximum budget mo sa minimum.',
+        ),
+      );
       return;
     }
 
@@ -139,7 +153,9 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
       if (requestId) {
         await deleteDraftDesignRequest(requestId).catch(() => {});
       }
-      setError(e instanceof Error ? e.message : 'Could not post your request. Please try again.');
+      setError(
+        e instanceof Error ? e.message : say('Could not post your request. Please try again.', 'Hindi ma-post ang request mo. Subukan ulit.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -161,22 +177,30 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
       skin={skin}
       footer={
         <Button fullWidth size="lg" variant="accent" onClick={handleSubmit} loading={busy} icon={<Send className="h-5 w-5" />}>
-          Post to designers
+          {say('Post to designers', 'I-post sa designers')}
         </Button>
       }
     >
       <div className="px-5 pb-6 pt-7 sm:px-8 sm:pt-9">
-        <p className="slug text-magenta-600">Design request</p>
+        <p className="slug text-magenta-600">{say('Design request', 'Design request')}</p>
         <h2 id="design-request-builder-title" className="mt-2 pr-12 text-3xl text-ink-950">
-          Commission a designer
+          {say('Commission a designer', 'Kumuha ng designer')}
         </h2>
         <p className="mt-2 text-ink-600">
-          Tell us what you need designed. Vetted designers who do this kind of work will send proposals.
+          {say(
+            'Tell us what you need designed. Vetted designers who do this kind of work will send proposals.',
+            'Sabihin kung ano ang ipapa-design mo. Magpapadala ng proposals ang vetted designers na gumagawa ng ganitong trabaho.',
+          )}
         </p>
 
         <div className="mt-7 space-y-5">
-          <Field label="Design needs" required>
-            <p className="-mt-1 mb-3 text-sm text-ink-600">Choose everything this job needs — one request, one designer for all of it.</p>
+          <Field label={say('Design needs', 'Design needs')} required>
+            <p className="-mt-1 mb-3 text-sm text-ink-600">
+              {say(
+                'Choose everything this job needs — one request, one designer for all of it.',
+                'Piliin lahat ng kailangan ng job na ito — isang request, isang designer para sa lahat.',
+              )}
+            </p>
             <div className="grid grid-cols-2 gap-2.5">
               {DESIGN_NEEDS.map((n, i) => {
                 const active = needs.includes(n.id);
@@ -191,8 +215,10 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
                       active ? 'bg-ink-950 text-white' : `${tiles[i % tiles.length]} text-ink-950`
                     }`}
                   >
-                    <span className="block font-display text-base font-bold leading-tight">{n.name}</span>
-                    <span data-option-sub className={`mt-1 block text-xs leading-snug ${active ? 'text-white/70' : 'text-ink-700'}`}>{n.tagline}</span>
+                    <span className="block font-display text-base font-bold leading-tight">{say(n.name, n.nameTl ?? n.name)}</span>
+                    <span data-option-sub className={`mt-1 block text-xs leading-snug ${active ? 'text-white/70' : 'text-ink-700'}`}>
+                      {say(n.tagline, n.taglineTl ?? n.tagline)}
+                    </span>
                     <span
                       data-option-tick
                       aria-hidden="true"
@@ -207,10 +233,10 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
             {needs.includes('other') && (
               <div className="mt-3 animate-fade-up">
                 <TextField
-                  label="What else do you need designed?"
+                  label={say('What else do you need designed?', 'Ano pa ang ipapa-design mo?')}
                   value={otherNeed}
                   onChange={setOtherNeed}
-                  placeholder="e.g. Hand-lettered menu board, event backdrop"
+                  placeholder={say('e.g. Hand-lettered menu board, event backdrop', 'hal. Hand-lettered na menu board, event backdrop')}
                   autoFocus
                 />
               </div>
@@ -218,29 +244,35 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
           </Field>
 
           <TextAreaField
-            label="Description (optional)"
+            label={say('Description (optional)', 'Description (opsyonal)')}
             rows={4}
             value={description}
             onChange={setDescription}
-            hint="Skip it and designers see the needs you picked above."
-            placeholder="What is this for, and what should it feel like? Any brand colors or references you already have."
+            hint={say(
+              'Skip it and designers see the needs you picked above.',
+              'Kapag nilaktawan, ang needs na pinili mo sa itaas ang makikita ng designers.',
+            )}
+            placeholder={say(
+              'What is this for, and what should it feel like? Any brand colors or references you already have.',
+              'Para saan ito, at ano ang dating na gusto mo? Isama ang brand colors o references na meron ka na.',
+            )}
           />
 
           <div className="grid grid-cols-2 gap-3">
-            <TextField label="Budget from (₱)" type="number" inputMode="numeric" value={budgetMin} onChange={setBudgetMin} placeholder="3000" />
-            <TextField label="Budget to (₱)" type="number" inputMode="numeric" value={budgetMax} onChange={setBudgetMax} placeholder="10000" />
+            <TextField label={say('Budget from (₱)', 'Budget mula (₱)')} type="number" inputMode="numeric" value={budgetMin} onChange={setBudgetMin} placeholder="3000" />
+            <TextField label={say('Budget to (₱)', 'Budget hanggang (₱)')} type="number" inputMode="numeric" value={budgetMax} onChange={setBudgetMax} placeholder="10000" />
           </div>
 
-          <TextField label="Target date (optional)" type="date" value={targetDate} onChange={setTargetDate} />
+          <TextField label={say('Target date (optional)', 'Target date (opsyonal)')} type="date" value={targetDate} onChange={setTargetDate} />
 
-          <Field label="Reference files (optional)">
+          <Field label={say('Reference files (optional)', 'Reference files (opsyonal)')}>
             <Dropzone
               multiple
               tone="magenta"
               accept=".pdf,.jpg,.jpeg,.png,.webp,.zip"
               onFiles={addFiles}
-              title="Add reference images or a brand kit"
-              hint="PDF, JPG, PNG, WebP or ZIP · up to 25MB each"
+              title={say('Add reference images or a brand kit', 'Magdagdag ng reference images o brand kit')}
+              hint={say('PDF, JPG, PNG, WebP or ZIP · up to 25MB each', 'PDF, JPG, PNG, WebP o ZIP · hanggang 25MB bawat isa')}
             />
             {files.length > 0 && (
               <div className="mt-2.5 space-y-2">
@@ -251,9 +283,15 @@ export function DesignRequestBuilder({ open, onClose }: { open: boolean; onClose
             )}
           </Field>
 
-          <TextAreaField label="Notes (optional)" rows={2} value={notes} onChange={setNotes} placeholder="Anything else a designer should know." />
+          <TextAreaField
+            label={say('Notes (optional)', 'Notes (opsyonal)')}
+            rows={2}
+            value={notes}
+            onChange={setNotes}
+            placeholder={say('Anything else a designer should know.', 'Iba pang dapat malaman ng designer.')}
+          />
 
-          <FormError>{error}</FormError>
+          <FormError>{error ? sayMsg(error) : error}</FormError>
         </div>
       </div>
     </Sheet>

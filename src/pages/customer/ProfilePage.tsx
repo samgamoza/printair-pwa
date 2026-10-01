@@ -8,6 +8,7 @@ import { FormError } from '@/components/ui/states';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateMyProfile } from '@/lib/api/auth';
 import { isValidMobile } from '@/lib/validation';
+import { useSay } from '@/delight/prefs';
 
 /**
  * A customer's own details, which until now they had no way to change.
@@ -24,6 +25,7 @@ import { isValidMobile } from '@/lib/validation';
  */
 export default function CustomerProfilePage() {
   const { profile, refreshProfile } = useAuth();
+  const say = useSay();
   const [fullName, setFullName] = useState('');
   const [mobile, setMobile] = useState('');
   const [city, setCity] = useState('');
@@ -47,11 +49,11 @@ export default function CustomerProfilePage() {
   async function handleSave() {
     setError(null);
     if (!fullName.trim()) {
-      setError('Enter your name.');
+      setError(say('Enter your name.', 'Ilagay ang pangalan mo.'));
       return;
     }
     if (mobile.trim() && !isValidMobile(mobile)) {
-      setError('Enter a valid Philippine mobile number, e.g. 0917 123 4567.');
+      setError(say('Enter a valid Philippine mobile number, e.g. 0917 123 4567.', 'Maglagay ng valid na Philippine mobile number, hal. 0917 123 4567.'));
       return;
     }
     setSaving(true);
@@ -64,7 +66,7 @@ export default function CustomerProfilePage() {
       await refreshProfile();
       setSaved(true);
     } catch {
-      setError('Could not save your details. Please try again.');
+      setError(say('Could not save your details. Please try again.', 'Hindi ma-save ang details mo. Subukan ulit.'));
     } finally {
       setSaving(false);
     }
@@ -72,13 +74,13 @@ export default function CustomerProfilePage() {
 
   return (
     <div className="max-w-lg">
-      <PageHeader title="My profile" />
+      <PageHeader title={say('My profile', 'My profile')} />
 
       <Card>
         <div className="flex items-center gap-4">
           <Avatar name={fullName || profile?.email || '?'} />
           <div className="min-w-0">
-            <p className="truncate font-bold text-ink-900">{fullName || 'Your name'}</p>
+            <p className="truncate font-bold text-ink-900">{fullName || say('Your name', 'Pangalan mo')}</p>
             <p className="truncate text-sm text-ink-500">{profile?.email}</p>
           </div>
         </div>
@@ -94,7 +96,7 @@ export default function CustomerProfilePage() {
             icon={User}
             name="full_name"
             autoComplete="name"
-            label="Full name"
+            label={say('Full name', 'Buong pangalan')}
             placeholder="Juan dela Cruz"
             value={fullName}
             onChange={(v) => {
@@ -107,8 +109,8 @@ export default function CustomerProfilePage() {
             type="tel"
             name="mobile"
             autoComplete="tel"
-            label="Mobile number"
-            hint="So a partner can reach you about a delivery. Optional."
+            label={say('Mobile number', 'Mobile number')}
+            hint={say('So a partner can reach you about a delivery. Optional.', 'Para ma-contact ka ng partner tungkol sa delivery. Opsyonal.')}
             placeholder="0917 123 4567"
             value={mobile}
             onChange={(v) => {
@@ -120,8 +122,8 @@ export default function CustomerProfilePage() {
             icon={MapPin}
             name="city"
             autoComplete="address-level2"
-            label="City"
-            hint="Used to show you partners who deliver near you. Optional."
+            label={say('City', 'City')}
+            hint={say('Used to show you partners who deliver near you. Optional.', 'Para makita mo ang partners na nagde-deliver malapit sa iyo. Opsyonal.')}
             placeholder="Quezon City"
             value={city}
             onChange={(v) => {
@@ -139,7 +141,7 @@ export default function CustomerProfilePage() {
             disabled={!dirty || saving}
             icon={saved && !dirty ? <Check className="h-5 w-5" /> : undefined}
           >
-            {saved && !dirty ? 'Saved' : 'Save changes'}
+            {saved && !dirty ? say('Saved', 'Na-save na') : say('Save changes', 'I-save ang changes')}
           </Button>
         </form>
       </Card>

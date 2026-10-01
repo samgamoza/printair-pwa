@@ -30,7 +30,9 @@ import { createBookingCheckout, getBookingPayment, type BookingPaymentRow } from
 import { formatPHP } from '@/lib/pricing';
 import { formatDate, peso } from '@/lib/format';
 import { validateProjectForSubmit, projectIsEditable, type OrderStatus, type ProjectStatus } from '@/lib/validation';
-import { CATEGORIES } from '@/data/catalog';
+import { categoryNameFor } from '@/data/catalog';
+import { useSay, useVoice } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 import { SearchX } from 'lucide-react';
 import { useCreate } from './createContext';
 import { OrderHero } from '@/delight/OrderHero';
@@ -39,12 +41,11 @@ import { ShareCardSheet } from '@/delight/ShareCard';
 import { celebrate, chime, once } from '@/delight/effects';
 import { shareText } from '@/delight/share';
 
-function categoryName(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.name ?? id;
-}
-
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const say = useSay();
+  const sayMsg = useSayMsg();
+  const voice = useVoice();
 
   const [project, setProject] = useState<ProjectRow | null | undefined>(undefined);
   const [quotes, setQuotes] = useState<QuoteWithPartner[]>([]);
@@ -108,16 +109,16 @@ export default function ProjectDetailPage() {
     load();
   }, [load]);
 
-  if (project === undefined) return <PageLoader label="Loading project…" />;
+  if (project === undefined) return <PageLoader label={say('Loading project…', 'Kinukuha ang project…')} />;
 
   if (project === null) {
     return (
       <EmptyState
         icon={SearchX}
         tone="grape"
-        title="We can't find that project"
-        body="This project doesn't exist, or you don't have access to it."
-        action={<ButtonLink to="/dashboard">Back to My Projects</ButtonLink>}
+        title={say("We can't find that project", 'Hindi namin mahanap ang project na iyan')}
+        body={say("This project doesn't exist, or you don't have access to it.", 'Wala ang project na ito, o wala kang access dito.')}
+        action={<ButtonLink to="/dashboard">{say('Back to My Projects', 'Bumalik sa mga project ko')}</ButtonLink>}
       />
     );
   }
@@ -139,7 +140,7 @@ export default function ProjectDetailPage() {
       await submitProject(project!.id);
       await load();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Could not submit this project.');
+      setActionError(e instanceof Error ? e.message : say('Could not submit this project.', 'Hindi ma-submit ang project na ito.'));
     } finally {
       setBusy(false);
     }
@@ -148,10 +149,10 @@ export default function ProjectDetailPage() {
   async function handleCancel() {
     const draft = project!.status === 'DRAFT';
     const ok = await confirm({
-      title: draft ? 'Delete this draft?' : 'Cancel this project?',
-      body: 'This cannot be undone.',
-      confirmLabel: draft ? 'Delete draft' : 'Cancel project',
-      cancelLabel: 'Keep it',
+      title: draft ? say('Delete this draft?', 'Burahin ang draft na ito?') : say('Cancel this project?', 'I-cancel ang project na ito?'),
+      body: say('This cannot be undone.', 'Hindi na ito maibabalik.'),
+      confirmLabel: draft ? say('Delete draft', 'Burahin ang draft') : say('Cancel project', 'I-cancel ang project'),
+      cancelLabel: say('Keep it', 'Huwag na'),
       tone: 'danger',
     });
     if (!ok) return;
@@ -161,7 +162,7 @@ export default function ProjectDetailPage() {
       await cancelProject(project!.id);
       await load();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Could not cancel this project.');
+      setActionError(e instanceof Error ? e.message : say('Could not cancel this project.', 'Hindi ma-cancel ang project na ito.'));
     } finally {
       setBusy(false);
     }
@@ -169,9 +170,10 @@ export default function ProjectDetailPage() {
 
   async function handleChoose(quoteId: string) {
     const ok = await confirm({
-      title: 'Choose this printing partner?',
-      body: 'Other quotations will no longer be available.',
-      confirmLabel: 'Choose this provider',
+      title: say('Choose this printing partner?', 'Piliin ang printing partner na ito?'),
+      body: say('Other quotations will no longer be available.', 'Hindi na available ang ibang quotations.'),
+      confirmLabel: say('Choose this provider', 'Piliin ang provider na ito'),
+      cancelLabel: say('Never mind', 'Huwag na'),
     });
     if (!ok) return;
     setBusy(true);
@@ -180,7 +182,7 @@ export default function ProjectDetailPage() {
       await selectQuote(quoteId);
       await load();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Could not select this quotation.');
+      setActionError(e instanceof Error ? e.message : say('Could not select this quotation.', 'Hindi mapili ang quotation na ito.'));
     } finally {
       setBusy(false);
     }
@@ -194,7 +196,7 @@ export default function ProjectDetailPage() {
       const { checkoutUrl } = await createBookingCheckout(order.id);
       window.location.href = checkoutUrl;
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Could not start checkout.');
+      setActionError(e instanceof Error ? e.message : say('Could not start checkout.', 'Hindi masimulan ang checkout.'));
       setPayBusy(false);
     }
   }
@@ -212,15 +214,15 @@ export default function ProjectDetailPage() {
   return (
     <>
       <PageHeader
-        back={{ to: '/dashboard', label: 'My Projects' }}
+        back={{ to: '/dashboard', label: say('My Projects', 'Mga project ko') }}
         title={project.title}
-        subtitle={categoryName(project.category)}
+        subtitle={categoryNameFor(project.category, voice)}
         badge={<ProjectStatusBadge status={project.status} />}
       />
 
       {actionError && (
         <div className="mb-5">
-          <FormError>{actionError}</FormError>
+          <FormError>{sayMsg(actionError)}</FormError>
         </div>
       )}
 
@@ -230,17 +232,17 @@ export default function ProjectDetailPage() {
             <OrderHero
               status={order.status}
               what={project.title.toLowerCase()}
-              partner={quotes.find((q) => q.status === 'SELECTED')?.partner?.business_name ?? 'Your printing partner'}
+              partner={quotes.find((q) => q.status === 'SELECTED')?.partner?.business_name ?? say('Your printing partner', 'Ang printing partner mo')}
             />
           )}
 
           {order?.status === 'DELIVERED' && (
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <Button variant="accent" size="lg" icon={<Repeat2 className="h-5 w-5" />} onClick={() => reorder(project)}>
-                Print this again
+                {say('Print this again', 'I-print ulit ito')}
               </Button>
               <Button variant="secondary" size="lg" icon={<Share2 className="h-5 w-5" />} onClick={() => setShareOpen(true)}>
-                Show it off
+                {say('Show it off', 'I-flex mo')}
               </Button>
             </div>
           )}
@@ -255,7 +257,7 @@ export default function ProjectDetailPage() {
           <ClarificationAnswers
             items={questions.map((q) => ({
               id: q.id,
-              askerName: q.partner?.business_name ?? 'A printing partner',
+              askerName: q.partner?.business_name ?? say('A printing partner', 'Isang printing partner'),
               question: q.question,
               answer: q.answer,
             }))}
@@ -273,14 +275,18 @@ export default function ProjectDetailPage() {
               busy={busy}
               onAsk={async () => {
                 const lines = submittedQuotes.map(
-                  (q) => `• ${q.partner?.business_name ?? 'A printing partner'}: ${peso(Number(q.total_price))}, ${q.turnaround_days} days`,
+                  (q) =>
+                    `• ${q.partner?.business_name ?? say('A printing partner', 'Isang printing partner')}: ${peso(Number(q.total_price))}, ${q.turnaround_days} ${say('days', 'araw')}`,
                 );
                 const how = await shareText({
-                  title: `Quotations for ${project.title}`,
-                  text: `Help me choose a printer for "${project.title}" on PrintAir:\n${lines.join('\n')}\nWhich one would you pick?`,
+                  title: say(`Quotations for ${project.title}`, `Quotations para sa ${project.title}`),
+                  text: say(
+                    `Help me choose a printer for "${project.title}" on PrintAir:\n${lines.join('\n')}\nWhich one would you pick?`,
+                    `Tulungan mo akong pumili ng printer para sa "${project.title}" sa PrintAir:\n${lines.join('\n')}\nAlin ang pipiliin mo?`,
+                  ),
                 });
-                if (how === 'copied') toast('Copied. Paste it into Messenger or Viber.', 'success');
-                if (how === 'failed') toast("Couldn't share from this browser.", 'error');
+                if (how === 'copied') toast(say('Copied. Paste it into Messenger or Viber.', 'Na-copy na. I-paste mo sa Messenger o Viber.'), 'success');
+                if (how === 'failed') toast(say("Couldn't share from this browser.", 'Hindi maka-share mula sa browser na ito.'), 'error');
               }}
             />
           )}
@@ -297,7 +303,7 @@ export default function ProjectDetailPage() {
                 await updateProject(project.id, patch);
                 await load();
               } catch (e) {
-                setActionError(e instanceof Error ? e.message : 'Could not save your changes.');
+                setActionError(e instanceof Error ? e.message : say('Could not save your changes.', 'Hindi ma-save ang changes mo.'));
               } finally {
                 setBusy(false);
               }
@@ -307,23 +313,23 @@ export default function ProjectDetailPage() {
           {project.status === 'DRAFT' && (
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <Button variant="accent" size="lg" onClick={handleSubmit} disabled={busy} icon={<Send className="h-5 w-5" />}>
-                Send to printing partners
+                {say('Send to printing partners', 'Ipadala sa printing partners')}
               </Button>
               <Button variant="danger" size="lg" onClick={handleCancel} disabled={busy} icon={<Ban className="h-5 w-5" />}>
-                Delete draft
+                {say('Delete draft', 'Burahin ang draft')}
               </Button>
             </div>
           )}
 
           {project.status === 'OPEN_FOR_QUOTES' && (
             <Button variant="danger" onClick={handleCancel} disabled={busy} icon={<Ban className="h-5 w-5" />}>
-              Cancel project
+              {say('Cancel project', 'I-cancel ang project')}
             </Button>
           )}
 
           {review && (
             <Card>
-              <CardTitle>Your review</CardTitle>
+              <CardTitle>{say('Your review', 'Ang review mo')}</CardTitle>
               <div className="mt-3">
                 <Stars rating={review.rating} className="h-5 w-5" />
               </div>
@@ -337,7 +343,7 @@ export default function ProjectDetailPage() {
 
           {order && (
             <Card>
-              <CardTitle>Order timeline</CardTitle>
+              <CardTitle>{say('Order timeline', 'Order timeline')}</CardTitle>
               <div className="mt-5">
                 <OrderTimeline currentStatus={order.status as OrderStatus} events={events} />
               </div>
@@ -346,7 +352,7 @@ export default function ProjectDetailPage() {
 
           {historicalQuotes.length > 0 && project.status === 'DELIVERED' && (
             <Card>
-              <CardTitle>Quotation history</CardTitle>
+              <CardTitle>{say('Quotation history', 'History ng quotations')}</CardTitle>
               <ul className="mt-4 space-y-3">
                 {quotes.map((q) => (
                   <li key={q.id} className="flex items-center justify-between gap-3">
@@ -359,7 +365,7 @@ export default function ProjectDetailPage() {
           )}
         </div>
       </div>
-      <ShareCardSheet open={shareOpen} onClose={() => setShareOpen(false)} title={project.title} category={categoryName(project.category)} />
+      <ShareCardSheet open={shareOpen} onClose={() => setShareOpen(false)} title={project.title} category={categoryNameFor(project.category, voice)} />
     </>
   );
 }
@@ -375,9 +381,11 @@ type EditableFields = {
   notes: string;
 };
 
+type Say = (en: string, tl: string) => string;
+
 /** "unsure" is a stored sentinel, not something to show a person. */
-function readable(value: string | null) {
-  return value === UNSURE ? "Not sure — recommend for me" : value;
+function readable(value: string | null, say: Say) {
+  return value === UNSURE ? say('Not sure — recommend for me', 'Hindi sigurado — i-recommend na lang sa akin') : value;
 }
 
 function ProjectSummaryCard({
@@ -393,6 +401,7 @@ function ProjectSummaryCard({
   editable: boolean;
   onSave: (patch: Partial<ProjectUpdate>) => Promise<void>;
 }) {
+  const say = useSay();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<EditableFields>(toForm(project));
   const [saving, setSaving] = useState(false);
@@ -415,18 +424,18 @@ function ProjectSummaryCard({
   if (editing) {
     return (
       <Card className="ring-2 ring-ink-950">
-        <CardTitle>Edit project details</CardTitle>
+        <CardTitle>{say('Edit project details', 'I-edit ang project details')}</CardTitle>
         <div className="mt-5 space-y-4">
-          <TextAreaField label="Description" value={form.description} onChange={set('description')} rows={3} />
+          <TextAreaField label={say('Description', 'Description')} value={form.description} onChange={set('description')} rows={3} />
           <div className="grid grid-cols-2 gap-3">
-            <TextField label="Quantity" type="number" inputMode="numeric" value={form.quantity} onChange={set('quantity')} />
-            <TextField label="Target date" type="date" value={form.target_date} onChange={set('target_date')} />
+            <TextField label={say('Quantity', 'Dami')} type="number" inputMode="numeric" value={form.quantity} onChange={set('quantity')} />
+            <TextField label={say('Target date', 'Target na petsa')} type="date" value={form.target_date} onChange={set('target_date')} />
           </div>
-          <TextField label="Size / dimensions" value={form.size_spec} onChange={set('size_spec')} />
-          <TextField label="Material preference" value={form.material_pref} onChange={set('material_pref')} />
-          <TextField label="Finishing preference" value={form.finishing_pref} onChange={set('finishing_pref')} />
-          <TextField label="Delivery city" value={form.delivery_city} onChange={set('delivery_city')} />
-          <TextAreaField label="Notes" value={form.notes} onChange={set('notes')} rows={2} />
+          <TextField label={say('Size / dimensions', 'Size / sukat')} value={form.size_spec} onChange={set('size_spec')} />
+          <TextField label={say('Material preference', 'Gustong material')} value={form.material_pref} onChange={set('material_pref')} />
+          <TextField label={say('Finishing preference', 'Gustong finishing')} value={form.finishing_pref} onChange={set('finishing_pref')} />
+          <TextField label={say('Delivery city', 'Delivery city')} value={form.delivery_city} onChange={set('delivery_city')} />
+          <TextAreaField label={say('Notes', 'Notes')} value={form.notes} onChange={set('notes')} rows={2} />
         </div>
         <div className="mt-5 flex gap-2.5">
           <Button
@@ -447,7 +456,7 @@ function ProjectSummaryCard({
               setEditing(false);
             }}
           >
-            Save changes
+            {say('Save changes', 'I-save ang changes')}
           </Button>
           <Button
             variant="ghost"
@@ -456,7 +465,7 @@ function ProjectSummaryCard({
               setEditing(false);
             }}
           >
-            Cancel
+            {say('Cancel', 'Huwag na')}
           </Button>
         </div>
       </Card>
@@ -469,31 +478,31 @@ function ProjectSummaryCard({
         action={
           editable ? (
             <Button variant="secondary" size="sm" onClick={() => setEditing(true)} icon={<Pencil className="h-4 w-4" />}>
-              Edit
+              {say('Edit', 'I-edit')}
             </Button>
           ) : undefined
         }
       >
-        Project brief
+        {say('Project brief', 'Project brief')}
       </CardTitle>
       <div className="mt-4">
         <KeyValueList
           rows={[
-            { label: 'Description', value: project.description },
-            { label: 'Quantity', value: project.quantity ? project.quantity.toLocaleString('en-PH') : project.quantity_note },
-            { label: 'Size / dimensions', value: readable(project.size_spec) },
-            { label: 'Material preference', value: readable(project.material_pref) },
-            { label: 'Finishing preference', value: readable(project.finishing_pref) },
-            { label: 'Target date', value: project.target_date ? formatDate(project.target_date, true) : null },
-            { label: 'Delivery city', value: project.delivery_city },
-            { label: 'Notes', value: project.notes },
+            { label: say('Description', 'Description'), value: project.description },
+            { label: say('Quantity', 'Dami'), value: project.quantity ? project.quantity.toLocaleString('en-PH') : project.quantity_note },
+            { label: say('Size / dimensions', 'Size / sukat'), value: readable(project.size_spec, say) },
+            { label: say('Material preference', 'Gustong material'), value: readable(project.material_pref, say) },
+            { label: say('Finishing preference', 'Gustong finishing'), value: readable(project.finishing_pref, say) },
+            { label: say('Target date', 'Target na petsa'), value: project.target_date ? formatDate(project.target_date, true) : null },
+            { label: say('Delivery city', 'Delivery city'), value: project.delivery_city },
+            { label: say('Notes', 'Notes'), value: project.notes },
           ]}
         />
       </div>
       {artworkName && (
         <div className="mt-4">
-          <p className="mb-2 text-sm font-bold text-ink-500">Artwork</p>
-          <FileRow name={artworkName} meta="Tap to download" onDownload={onDownloadArtwork} />
+          <p className="mb-2 text-sm font-bold text-ink-500">{say('Artwork', 'Artwork')}</p>
+          <FileRow name={artworkName} meta={say('Tap to download', 'I-tap para i-download')} onDownload={onDownloadArtwork} />
         </div>
       )}
     </Card>
@@ -512,13 +521,19 @@ function QuoteComparison({
   /** Send the quotations to a business partner or spouse for a second opinion. */
   onAsk: () => void;
 }) {
+  const say = useSay();
   if (quotes.length === 0) {
     return (
       <Card tone="cyan" className="relative overflow-hidden">
         <span className="pointer-events-none absolute -right-6 -top-8 h-32 w-44 bg-halftone bg-dots text-cyan-500/30" aria-hidden="true" />
-        <p className="slug text-cyan-700">Matching</p>
-        <h2 className="mt-2 text-2xl text-ink-950">We&apos;re looking for the right printing partner.</h2>
-        <p className="mt-2 text-ink-700">Quotations will land here as partners respond. There&apos;s nothing you need to do yet.</p>
+        <p className="slug text-cyan-700">{say('Matching', 'Naghahanap')}</p>
+        <h2 className="mt-2 text-2xl text-ink-950">{say('We\'re looking for the right printing partner.', 'Hinahanap namin ang tamang printing partner.')}</h2>
+        <p className="mt-2 text-ink-700">
+          {say(
+            'Quotations will land here as partners respond. There\'s nothing you need to do yet.',
+            'Dito lalabas ang quotations habang sumasagot ang partners. Wala ka pang kailangang gawin.',
+          )}
+        </p>
       </Card>
     );
   }
@@ -531,10 +546,13 @@ function QuoteComparison({
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-2xl text-ink-950">
-          {quotes.length} quotation{quotes.length === 1 ? '' : 's'} received
+          {say(
+            `${quotes.length} quotation${quotes.length === 1 ? '' : 's'} received`,
+            `${quotes.length} quotation${quotes.length === 1 ? '' : 's'} na ang dumating`,
+          )}
         </h2>
         <Button variant="ghost" size="sm" icon={<MessagesSquare className="h-4 w-4" />} onClick={onAsk}>
-          Ask someone&apos;s opinion
+          {say('Ask someone\'s opinion', 'Magtanong ng opinyon')}
         </Button>
       </div>
       <div className="space-y-3">
@@ -557,32 +575,40 @@ function QuoteComparison({
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {Number(q.total_price) === lowest && (
                   <Badge tone="leaf" dot={false}>
-                    <BadgePercent className="h-3.5 w-3.5" /> Lowest price
+                    <BadgePercent className="h-3.5 w-3.5" /> {say('Lowest price', 'Pinakamura')}
                   </Badge>
                 )}
                 {Number(q.turnaround_days) === fastest && (
                   <Badge tone="cyan" dot={false}>
-                    <Zap className="h-3.5 w-3.5" /> Fastest
+                    <Zap className="h-3.5 w-3.5" /> {say('Fastest', 'Pinakamabilis')}
                   </Badge>
                 )}
               </div>
             )}
 
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl bg-ink-50 p-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-              <Stat label="Down payment" value={`${q.down_payment_pct}%`} />
-              <Stat label="Turnaround" icon={<Clock className="h-3.5 w-3.5" />} value={`${q.turnaround_days} days`} />
-              <Stat label="Est. completion" value={formatDate(q.estimated_completion)} />
-              <Stat label="Delivery" icon={<Truck className="h-3.5 w-3.5" />} value={q.delivery_available ? 'Available' : 'Pickup only'} />
+              <Stat label={say('Down payment', 'Down payment')} value={`${q.down_payment_pct}%`} />
+              <Stat
+                label={say('Turnaround', 'Turnaround')}
+                icon={<Clock className="h-3.5 w-3.5" />}
+                value={say(`${q.turnaround_days} days`, `${q.turnaround_days} araw`)}
+              />
+              <Stat label={say('Est. completion', 'Tantyang tapos')} value={formatDate(q.estimated_completion)} />
+              <Stat
+                label={say('Delivery', 'Delivery')}
+                icon={<Truck className="h-3.5 w-3.5" />}
+                value={q.delivery_available ? say('Available', 'Available') : say('Pickup only', 'Pickup lang')}
+              />
             </div>
 
             {q.note && <p className="mt-4 rounded-2xl rounded-tl-md bg-sun-50 px-4 py-3 text-ink-800">&ldquo;{q.note}&rdquo;</p>}
 
             <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <ButtonLink to={`/partners/${q.partner_id}`} variant="ghost">
-                View provider profile
+                {say('View provider profile', 'Tingnan ang profile ng provider')}
               </ButtonLink>
               <Button onClick={() => onChoose(q.id)} disabled={busy}>
-                Choose this provider
+                {say('Choose this provider', 'Piliin ang provider na ito')}
               </Button>
             </div>
           </Card>
@@ -601,44 +627,48 @@ function BookingFeeCard({
   onPay: () => void;
   busy: boolean;
 }) {
+  const say = useSay();
   const failed = payment.status === 'failed' || payment.status === 'expired';
   return (
     <Card tone="ink" className="relative overflow-hidden">
       <span className="pointer-events-none absolute -right-8 -top-10 h-40 w-52 bg-halftone bg-dots text-white/10" aria-hidden="true" />
       <p className="slug text-sun-300">
-        <Wallet className="h-3.5 w-3.5" /> Platform fee required
+        <Wallet className="h-3.5 w-3.5" /> {say('Platform fee required', 'Kailangan ang platform fee')}
       </p>
       <p className="relative mt-3 font-display text-5xl font-extrabold tracking-tight">{formatPHP(Number(payment.amount))}</p>
       <p className="relative mt-3 text-white/70">
-        Pay PrintAir&apos;s platform fee to confirm this order and notify your printing partner. This is separate from the job price,
-        which is paid directly to the partner.
+        {say(
+          'Pay PrintAir\'s platform fee to confirm this order and notify your printing partner. This is separate from the job price, which is paid directly to the partner.',
+          'Bayaran ang platform fee ng PrintAir para ma-confirm ang order at ma-notify ang printing partner mo. Hiwalay ito sa presyo ng job, na direkta mong babayaran sa partner.',
+        )}
       </p>
       {failed && (
         <p className="relative mt-3 rounded-2xl bg-white/10 px-4 py-3 font-medium text-sun-200">
-          Your last payment attempt didn&apos;t go through — you can try again.
+          {say('Your last payment attempt didn\'t go through — you can try again.', 'Hindi pumasok ang huling payment mo — puwede mong subukan ulit.')}
         </p>
       )}
       <Button variant="accent" size="lg" fullWidth className="relative mt-5" onClick={onPay} loading={busy}>
-        Pay now
+        {say('Pay now', 'Magbayad na')}
       </Button>
       <p className="relative mt-3 flex flex-wrap items-center justify-center gap-1.5 text-sm text-white/70">
-        Pay with
+        {say('Pay with', 'Magbayad gamit ang')}
         {['GCash', 'Maya', 'Card'].map((m) => (
           <span key={m} className="rounded-full bg-white/10 px-2.5 py-0.5 font-bold text-white">
             {m}
           </span>
         ))}
-        <span className="basis-full text-center text-xs">Secured by PayMongo</span>
+        <span className="basis-full text-center text-xs">{say('Secured by PayMongo', 'Secured ng PayMongo')}</span>
       </p>
     </Card>
   );
 }
 
 function SelectedProviderCard({ quote }: { quote: QuoteWithPartner | null }) {
+  const say = useSay();
   if (!quote) return null;
   return (
     <Card tone="cyan">
-      <p className="slug text-cyan-800">Your printing partner</p>
+      <p className="slug text-cyan-800">{say('Your printing partner', 'Ang printing partner mo')}</p>
       <div className="mt-3 flex items-center gap-3.5">
         <Avatar name={quote.partner?.business_name ?? 'Partner'} square className="h-12 w-12 text-base" />
         <div className="min-w-0">
@@ -651,9 +681,9 @@ function SelectedProviderCard({ quote }: { quote: QuoteWithPartner | null }) {
         </div>
       </div>
       <div className="mt-5 grid grid-cols-3 gap-3 rounded-2xl bg-white/70 p-4">
-        <Stat label="Price" value={peso(quote.total_price)} />
-        <Stat label="Down" value={`${quote.down_payment_pct}%`} />
-        <Stat label="Turnaround" value={`${quote.turnaround_days}d`} />
+        <Stat label={say('Price', 'Presyo')} value={peso(quote.total_price)} />
+        <Stat label={say('Down', 'Down')} value={`${quote.down_payment_pct}%`} />
+        <Stat label={say('Turnaround', 'Turnaround')} value={`${quote.turnaround_days}d`} />
       </div>
     </Card>
   );

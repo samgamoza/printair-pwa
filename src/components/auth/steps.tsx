@@ -18,6 +18,8 @@ import { FormError } from '@/components/ui/states';
 import { LogoMark, ColorBar } from '@/components/ui/Marks';
 import { MIN_PASSWORD_LENGTH } from '@/lib/validation';
 import { CATEGORIES, DESIGN_NEEDS } from '@/data/catalog';
+import { useSay } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
 const SERVICE_CATEGORIES = CATEGORIES.filter((c) => !c.isSpecial);
 
@@ -100,10 +102,17 @@ export function DesignerAccountStep({
   onBack: () => void;
   error: string | null;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
-      <StepHeader eyebrow="Step 1 of 2" title="Apply as a Designer" backLabel="Use a different email" onBack={onBack}>
-        <EmailLine lead="Applying with" email={email} />
+      <StepHeader
+        eyebrow={say('Step 1 of 2', 'Step 1 sa 2')}
+        title={say('Apply as a Designer', 'Mag-apply bilang Designer')}
+        backLabel={say('Use a different email', 'Ibang email na lang')}
+        onBack={onBack}
+      >
+        <EmailLine lead={say('Applying with', 'Nag-a-apply gamit ang')} email={email} />
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -112,11 +121,11 @@ export function DesignerAccountStep({
           onContinue();
         }}
       >
-        <TextField icon={User} name="name" autoComplete="name" label="Name customers will see" placeholder="e.g. Studio Maya" value={displayName} onChange={setDisplayName} autoFocus />
-        <TextField icon={Lock} type="password" name="new-password" autoComplete="new-password" label="Password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`} value={password} onChange={setPassword} />
-        <FormError>{error}</FormError>
+        <TextField icon={User} name="name" autoComplete="name" label={say('Name customers will see', 'Pangalang makikita ng customers')} placeholder={say('e.g. Studio Maya', 'hal. Studio Maya')} value={displayName} onChange={setDisplayName} autoFocus />
+        <TextField icon={Lock} type="password" name="new-password" autoComplete="new-password" label="Password" hint={say(`At least ${MIN_PASSWORD_LENGTH} characters.`, `Hindi bababa sa ${MIN_PASSWORD_LENGTH} characters.`)} value={password} onChange={setPassword} />
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="primary" size="lg" fullWidth iconRight={<ArrowRight className="h-5 w-5" />}>
-          Continue
+          {say('Continue', 'Tuloy')}
         </Button>
       </form>
     </div>
@@ -163,6 +172,8 @@ export function DesignerProfileStep({
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const say = useSay();
+  const sayMsg = useSayMsg();
 
   function commitDraft() {
     const name = draft.trim();
@@ -173,8 +184,16 @@ export function DesignerProfileStep({
 
   return (
     <div className="animate-fade-up">
-      <StepHeader eyebrow="Step 2 of 2" title="Tell us what you design" backLabel="Back" onBack={onBack}>
-        Every designer is reviewed by a person before receiving work. You will add portfolio samples next.
+      <StepHeader
+        eyebrow={say('Step 2 of 2', 'Step 2 sa 2')}
+        title={say('Tell us what you design', 'Ano ang dine-design mo?')}
+        backLabel={say('Back', 'Bumalik')}
+        onBack={onBack}
+      >
+        {say(
+          'Every designer is reviewed by a person before receiving work. You will add portfolio samples next.',
+          'Nire-review ng isang tao ang bawat designer bago makatanggap ng trabaho. Susunod, magdadagdag ka ng portfolio samples.',
+        )}
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -183,23 +202,26 @@ export function DesignerProfileStep({
           onSubmit();
         }}
       >
-        <TextField icon={MapPin} name="address-level2" autoComplete="address-level2" label="City" placeholder="e.g. Quezon City" value={city} onChange={setCity} autoFocus />
+        <TextField icon={MapPin} name="address-level2" autoComplete="address-level2" label="City" placeholder={say('e.g. Quezon City', 'hal. Quezon City')} value={city} onChange={setCity} autoFocus />
         <TextField icon={Phone} type="tel" inputMode="tel" name="tel" autoComplete="tel" label="Mobile number" placeholder="0917 123 4567" value={mobile} onChange={setMobile} />
 
-        <Field label="What you design" hint="Pick everything you take on. Customers see this list on your profile.">
+        <Field
+          label={say('What you design', 'Ano ang dine-design mo')}
+          hint={say('Pick everything you take on. Customers see this list on your profile.', 'Piliin lahat ng tinatanggap mo. Makikita ng customers ang listahang ito sa profile mo.')}
+        >
           <div className="flex flex-wrap gap-2">
             {DESIGN_NEEDS.filter((n) => n.id !== 'other').map((n) => (
-              <Chip key={n.id} selected={capabilities.includes(n.id)} onClick={() => toggleCapability(n.id)} title={n.tagline}>
-                {n.name}
+              <Chip key={n.id} selected={capabilities.includes(n.id)} onClick={() => toggleCapability(n.id)} title={say(n.tagline, n.taglineTl ?? n.tagline)}>
+                {say(n.name, n.nameTl ?? n.name)}
               </Chip>
             ))}
             {customSkills.map((name) => (
-              <Chip key={name} selected onClick={() => removeSkill(name)} title="Remove">
+              <Chip key={name} selected onClick={() => removeSkill(name)} title={say('Remove', 'Alisin')}>
                 {name} <X className="h-3.5 w-3.5" aria-hidden="true" />
               </Chip>
             ))}
             <Chip selected={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-              <Plus className="h-4 w-4" aria-hidden="true" /> More
+              <Plus className="h-4 w-4" aria-hidden="true" /> {say('More', 'Iba pa')}
             </Chip>
           </div>
           {moreOpen && (
@@ -214,29 +236,32 @@ export function DesignerProfileStep({
                     commitDraft();
                   }
                 }}
-                placeholder="e.g. Hand-lettering, calendars, photo books"
-                aria-label="Another kind of design work"
+                placeholder={say('e.g. Hand-lettering, calendars, photo books', 'hal. Hand-lettering, calendars, photo books')}
+                aria-label={say('Another kind of design work', 'Iba pang klase ng design work')}
                 className="control flex-1"
                 autoFocus
               />
               <Button type="button" variant="secondary" onClick={commitDraft} disabled={!draft.trim()}>
-                Add
+                {say('Add', 'Idagdag')}
               </Button>
             </div>
           )}
         </Field>
 
         <TextAreaField
-          label="Anything the reviewer should know (optional)"
+          label={say('Anything the reviewer should know (optional)', 'May gusto ka bang sabihin sa reviewer? (opsyonal)')}
           value={applicationNote}
           onChange={setApplicationNote}
           rows={2}
-          placeholder="e.g. Most of my recent work is dieline-first packaging for local food brands."
+          placeholder={say(
+            'e.g. Most of my recent work is dieline-first packaging for local food brands.',
+            'hal. Karamihan ng recent work ko ay dieline-first packaging para sa local food brands.',
+          )}
         />
 
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="accent" size="lg" fullWidth loading={submitting}>
-          Submit application
+          {say('Submit application', 'I-submit ang application')}
         </Button>
       </form>
     </div>
@@ -263,6 +288,8 @@ export function EmailStep({
   /** Closes the sheet when someone follows a link to the terms or privacy page. */
   onLegal: () => void;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
       {/* The welcome. pr-12 keeps the mark's row clear of the sheet's close button. */}
@@ -272,12 +299,12 @@ export function EmailStep({
       </div>
       <h2 id="auth-title" className="mt-6 text-3xl text-ink-950">
         {mode === 'join-partner'
-          ? 'Join as a Printing Partner'
+          ? say('Join as a Printing Partner', 'Sumali bilang Printing Partner')
           : mode === 'join-designer'
-            ? 'Apply as a Designer'
-            : 'Log in or sign up'}
+            ? say('Apply as a Designer', 'Mag-apply bilang Designer')
+            : say('Log in or sign up', 'Mag-log in o mag-sign up')}
       </h2>
-      <p className="mt-2 text-ink-600">We&apos;ll ask for a password next — no lengthy forms.</p>
+      <p className="mt-2 text-ink-600">{say("We'll ask for a password next — no lengthy forms.", 'Password na ang susunod — walang mahahabang form.')}</p>
       <form
         className="mt-7 space-y-5"
         onSubmit={(e) => {
@@ -286,20 +313,20 @@ export function EmailStep({
         }}
       >
         <TextField icon={Mail} type="email" name="email" autoComplete="email" label="Email address" placeholder="you@example.com" value={email} onChange={setEmail} autoFocus />
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-          Continue
+          {say('Continue', 'Tuloy')}
         </Button>
         <p className="text-center text-sm text-ink-500">
-          By continuing you agree to PrintAir&apos;s{' '}
+          {say("By continuing you agree to PrintAir's", 'Sa pagtuloy, sang-ayon ka sa')}{' '}
           <Link to="/terms" onClick={onLegal} className="font-bold text-ink-700 underline underline-offset-2">
             Terms
           </Link>{' '}
-          and{' '}
+          {say('and', 'at')}{' '}
           <Link to="/privacy" onClick={onLegal} className="font-bold text-ink-700 underline underline-offset-2">
             Privacy Policy
           </Link>
-          .
+          {say('.', ' ng PrintAir.')}
         </p>
       </form>
     </div>
@@ -325,10 +352,12 @@ export function PasswordStep({
   submitting: boolean;
   error: string | null;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
-      <StepHeader title="Welcome back" backLabel="Use a different email" onBack={onBack}>
-        <EmailLine lead="Logging in as" email={email} />
+      <StepHeader title="Welcome back" backLabel={say('Use a different email', 'Ibang email na lang')} onBack={onBack}>
+        <EmailLine lead={say('Logging in as', 'Nagla-log in bilang')} email={email} />
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -338,9 +367,9 @@ export function PasswordStep({
         }}
       >
         <TextField icon={Lock} type="password" name="current-password" autoComplete="current-password" label="Password" value={password} onChange={setPassword} autoFocus />
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-          Log in
+          {say('Log in', 'Mag-log in')}
         </Button>
       </form>
       <div className="mt-3 flex justify-center">
@@ -349,7 +378,7 @@ export function PasswordStep({
           onClick={onForgot}
           className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-magenta-700 transition-colors hover:bg-magenta-50 active:scale-95"
         >
-          Forgot password?
+          {say('Forgot password?', 'Nakalimutan ang password?')}
         </button>
       </div>
     </div>
@@ -385,10 +414,12 @@ export function CustomerSignupStep({
   submitting: boolean;
   error: string | null;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
-      <StepHeader title="Create your account" backLabel="Use a different email" onBack={onBack}>
-        <EmailLine lead="Signing up with" email={email} />
+      <StepHeader title={say('Create your account', 'Gumawa ng account')} backLabel={say('Use a different email', 'Ibang email na lang')} onBack={onBack}>
+        <EmailLine lead={say('Signing up with', 'Nagsa-sign up gamit ang')} email={email} />
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -402,11 +433,11 @@ export function CustomerSignupStep({
           <TextField name="given-name" autoComplete="given-name" label="First name" value={firstName} onChange={setFirstName} autoFocus />
           <TextField name="family-name" autoComplete="family-name" label="Last name" value={lastName} onChange={setLastName} />
         </div>
-        <TextField icon={Lock} type="password" name="new-password" autoComplete="new-password" label="Password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`} value={password} onChange={setPassword} />
-        <TextField icon={Phone} type="tel" inputMode="tel" name="tel" autoComplete="tel" label="Mobile number (optional)" placeholder="0917 123 4567" value={mobile} onChange={setMobile} />
-        <FormError>{error}</FormError>
+        <TextField icon={Lock} type="password" name="new-password" autoComplete="new-password" label="Password" hint={say(`At least ${MIN_PASSWORD_LENGTH} characters.`, `Hindi bababa sa ${MIN_PASSWORD_LENGTH} characters.`)} value={password} onChange={setPassword} />
+        <TextField icon={Phone} type="tel" inputMode="tel" name="tel" autoComplete="tel" label={say('Mobile number (optional)', 'Mobile number (opsyonal)')} placeholder="0917 123 4567" value={mobile} onChange={setMobile} />
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="accent" size="lg" fullWidth loading={submitting}>
-          Create account
+          {say('Create account', 'Gumawa ng account')}
         </Button>
       </form>
     </div>
@@ -432,10 +463,17 @@ export function PartnerAccountStep({
   onBack: () => void;
   error: string | null;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
-      <StepHeader eyebrow="Step 1 of 2" title="Join as a Printing Partner" backLabel="Use a different email" onBack={onBack}>
-        <EmailLine lead="Joining with" email={email} />
+      <StepHeader
+        eyebrow={say('Step 1 of 2', 'Step 1 sa 2')}
+        title={say('Join as a Printing Partner', 'Sumali bilang Printing Partner')}
+        backLabel={say('Use a different email', 'Ibang email na lang')}
+        onBack={onBack}
+      >
+        <EmailLine lead={say('Joining with', 'Sasali gamit ang')} email={email} />
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -444,11 +482,11 @@ export function PartnerAccountStep({
           onContinue();
         }}
       >
-        <TextField icon={User} name="name" autoComplete="name" label="Your name" value={contactName} onChange={setContactName} autoFocus />
-        <TextField icon={Lock} type="password" name="new-password" autoComplete="new-password" label="Password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`} value={password} onChange={setPassword} />
-        <FormError>{error}</FormError>
+        <TextField icon={User} name="name" autoComplete="name" label={say('Your name', 'Pangalan mo')} value={contactName} onChange={setContactName} autoFocus />
+        <TextField icon={Lock} type="password" name="new-password" autoComplete="new-password" label="Password" hint={say(`At least ${MIN_PASSWORD_LENGTH} characters.`, `Hindi bababa sa ${MIN_PASSWORD_LENGTH} characters.`)} value={password} onChange={setPassword} />
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="primary" size="lg" fullWidth iconRight={<ArrowRight className="h-5 w-5" />}>
-          Continue
+          {say('Continue', 'Tuloy')}
         </Button>
       </form>
     </div>
@@ -496,6 +534,8 @@ export function PartnerBusinessStep({
 }) {
   const [otherOpen, setOtherOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const say = useSay();
+  const sayMsg = useSayMsg();
 
   function commitDraft() {
     const name = draft.trim();
@@ -506,8 +546,13 @@ export function PartnerBusinessStep({
 
   return (
     <div className="animate-fade-up">
-      <StepHeader eyebrow="Step 2 of 2" title="Tell us about your printing business" backLabel="Back" onBack={onBack}>
-        You can add your logo, portfolio, and full details later.
+      <StepHeader
+        eyebrow={say('Step 2 of 2', 'Step 2 sa 2')}
+        title={say('Tell us about your printing business', 'Ikuwento ang printing business mo')}
+        backLabel={say('Back', 'Bumalik')}
+        onBack={onBack}
+      >
+        {say('You can add your logo, portfolio, and full details later.', 'Puwede mong idagdag ang logo, portfolio, at buong details mamaya.')}
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -516,24 +561,27 @@ export function PartnerBusinessStep({
           onSubmit();
         }}
       >
-        <TextField icon={Building2} name="organization" autoComplete="organization" label="Printing business name" value={businessName} onChange={setBusinessName} autoFocus />
-        <TextField icon={MapPin} name="address-level2" autoComplete="address-level2" label="City" placeholder="e.g. Quezon City" value={city} onChange={setCity} />
+        <TextField icon={Building2} name="organization" autoComplete="organization" label={say('Printing business name', 'Pangalan ng printing business')} value={businessName} onChange={setBusinessName} autoFocus />
+        <TextField icon={MapPin} name="address-level2" autoComplete="address-level2" label="City" placeholder={say('e.g. Quezon City', 'hal. Quezon City')} value={city} onChange={setCity} />
         <TextField icon={Phone} type="tel" inputMode="tel" name="tel" autoComplete="tel" label="Mobile number" placeholder="0917 123 4567" value={mobile} onChange={setMobile} />
 
-        <Field label="Main printing services" hint="Pick all that apply. Not listed? Add your own.">
+        <Field
+          label={say('Main printing services', 'Pangunahing printing services')}
+          hint={say('Pick all that apply. Not listed? Add your own.', 'Piliin lahat ng swak. Wala sa listahan? Idagdag mo.')}
+        >
           <div className="flex flex-wrap gap-2">
             {SERVICE_CATEGORIES.map((cat) => (
               <Chip key={cat.id} selected={categories.includes(cat.id)} onClick={() => toggleCategory(cat.id)}>
-                {cat.name}
+                {say(cat.name, cat.nameTl ?? cat.name)}
               </Chip>
             ))}
             {services.map((name) => (
-              <Chip key={name} selected onClick={() => removeService(name)} title="Remove">
+              <Chip key={name} selected onClick={() => removeService(name)} title={say('Remove', 'Alisin')}>
                 {name} <X className="h-3.5 w-3.5" aria-hidden="true" />
               </Chip>
             ))}
             <Chip selected={otherOpen} onClick={() => setOtherOpen((o) => !o)}>
-              <Plus className="h-4 w-4" aria-hidden="true" /> Other
+              <Plus className="h-4 w-4" aria-hidden="true" /> {say('Other', 'Iba pa')}
             </Chip>
           </div>
           {otherOpen && (
@@ -549,21 +597,21 @@ export function PartnerBusinessStep({
                     commitDraft();
                   }
                 }}
-                placeholder="e.g. Risograph, foil stamping"
-                aria-label="Another printing service"
+                placeholder={say('e.g. Risograph, foil stamping', 'hal. Risograph, foil stamping')}
+                aria-label={say('Another printing service', 'Iba pang printing service')}
                 className="control flex-1"
                 autoFocus
               />
               <Button type="button" variant="secondary" onClick={commitDraft} disabled={!draft.trim()}>
-                Add
+                {say('Add', 'Idagdag')}
               </Button>
             </div>
           )}
         </Field>
 
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="accent" size="lg" fullWidth loading={submitting}>
-          Create partner account
+          {say('Create partner account', 'Gumawa ng partner account')}
         </Button>
       </form>
     </div>
@@ -585,10 +633,12 @@ export function ResetRequestStep({
   submitting: boolean;
   error: string | null;
 }) {
+  const say = useSay();
+  const sayMsg = useSayMsg();
   return (
     <div className="animate-fade-up">
-      <StepHeader title="Reset your password" backLabel="Back to log in" onBack={onBack}>
-        We&apos;ll email you a reset link.
+      <StepHeader title={say('Reset your password', 'I-reset ang password mo')} backLabel={say('Back to log in', 'Bumalik sa log in')} onBack={onBack}>
+        {say("We'll email you a reset link.", 'Ie-email namin sa iyo ang reset link.')}
       </StepHeader>
       <form
         className="mt-7 space-y-5"
@@ -598,9 +648,9 @@ export function ResetRequestStep({
         }}
       >
         <TextField icon={Mail} type="email" name="email" autoComplete="email" label="Email address" placeholder="you@example.com" value={email} onChange={setEmail} autoFocus />
-        <FormError>{error}</FormError>
+        <FormError>{error && sayMsg(error)}</FormError>
         <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
-          Send reset link
+          {say('Send reset link', 'Ipadala ang reset link')}
         </Button>
       </form>
     </div>
@@ -608,6 +658,7 @@ export function ResetRequestStep({
 }
 
 export function ResetSentStep({ email, onClose }: { email: string; onClose: () => void }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up">
       <div className="flex min-h-11 items-center pr-12">
@@ -616,14 +667,14 @@ export function ResetSentStep({ email, onClose }: { email: string; onClose: () =
         </span>
       </div>
       <h2 id="auth-title" className="mt-6 text-3xl text-ink-950">
-        Check your email
+        {say('Check your email', 'Tingnan ang email mo')}
       </h2>
       <p className="mt-2 text-ink-600">
-        If an account exists for <b className="break-all font-bold text-ink-900">{email}</b>, we&apos;ve sent a link to
-        reset your password.
+        {say('If an account exists for', 'Kung may account ang')} <b className="break-all font-bold text-ink-900">{email}</b>
+        {say(", we've sent a link to reset your password.", ', nagpadala kami ng link para i-reset ang password mo.')}
       </p>
       <Button variant="secondary" size="lg" fullWidth className="mt-7" onClick={onClose}>
-        Done
+        {say('Done', 'Sige')}
       </Button>
     </div>
   );

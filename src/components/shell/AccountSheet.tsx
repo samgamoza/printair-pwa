@@ -10,7 +10,7 @@ import { Avatar, Badge } from '@/components/ui/bits';
 import { useDialogs } from '@/components/ui/dialogs';
 import { useInstall } from '@/pwa/install';
 import { InstallSheet } from '@/pwa/InstallPrompt';
-import { setPref, usePrefs } from '@/delight/prefs';
+import { setPref, usePrefs, useSay } from '@/delight/prefs';
 import { chime } from '@/delight/effects';
 import { shareText } from '@/delight/share';
 
@@ -18,6 +18,13 @@ const ROLE_NAME: Record<string, string> = {
   customer: 'Customer',
   partner: 'Printing partner',
   designer: 'Designer',
+  admin: 'Admin',
+};
+/** Taglish display labels for ROLE_DASHBOARD_LABEL (roles.ts stays as is). */
+const DASHBOARD_LABEL_TL: Record<string, string> = {
+  customer: 'Mga project ko',
+  partner: 'Partner dashboard',
+  designer: 'Designer workspace',
   admin: 'Admin',
 };
 
@@ -88,6 +95,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
   const { toast } = useDialogs();
   const { available, how, install } = useInstall();
   const prefs = usePrefs();
+  const say = useSay();
   const navigate = useNavigate();
   const [iosOpen, setIosOpen] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -102,9 +110,9 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
     try {
       await requestPasswordReset(profile.email);
       setResetSent(true);
-      toast(`Reset link sent to ${profile.email}`);
+      toast(say(`Reset link sent to ${profile.email}`, `Naipadala na ang reset link sa ${profile.email}`));
     } catch {
-      toast('Could not send the reset link. Please try again.', 'error');
+      toast(say('Could not send the reset link. Please try again.', 'Hindi maipadala ang reset link. Subukan ulit.'), 'error');
     }
   }
 
@@ -130,9 +138,9 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
           ) : (
             <div className="px-2 pb-4 pr-12">
               <h2 id="account-title" className="text-2xl text-ink-950">
-                Welcome to PrintAir
+                {say('Welcome to PrintAir', 'Welcome sa PrintAir')}
               </h2>
-              <p className="mt-1 text-ink-600">Log in to track projects, or join as a maker.</p>
+              <p className="mt-1 text-ink-600">{say('Log in to track projects, or join as a maker.', 'Mag-log in para i-track ang projects mo, o sumali bilang maker.')}</p>
             </div>
           )}
 
@@ -141,14 +149,14 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
               <>
                 <Row
                   icon={LayoutDashboard}
-                  label={ROLE_DASHBOARD_LABEL[profile.role] ?? 'My projects'}
+                  label={say(ROLE_DASHBOARD_LABEL[profile.role] ?? 'My projects', DASHBOARD_LABEL_TL[profile.role] ?? 'Mga project ko')}
                   onClick={() => go(ROLE_HOME[profile.role] ?? '/dashboard')}
                 />
-                <Row icon={Printer} label="Browse printing partners" onClick={() => go('/partners')} />
-                <Row icon={Palette} label="Browse designers" onClick={() => go('/designers')} />
+                <Row icon={Printer} label={say('Browse printing partners', 'Tingnan ang printing partners')} onClick={() => go('/partners')} />
+                <Row icon={Palette} label={say('Browse designers', 'Tingnan ang designers')} onClick={() => go('/designers')} />
                 <Row
                   icon={KeyRound}
-                  label={resetSent ? 'Reset link sent' : 'Send password reset link'}
+                  label={resetSent ? say('Reset link sent', 'Naipadala na ang reset link') : say('Send password reset link', 'Ipadala ang password reset link')}
                   detail={profile.email}
                   onClick={handleReset}
                 />
@@ -160,8 +168,8 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
                     one they had just done. */}
                 <Row
                   icon={LogIn}
-                  label="Log in"
-                  detail="Already have an account"
+                  label={say('Log in', 'Mag-log in')}
+                  detail={say('Already have an account', 'May account na ako')}
                   onClick={() => {
                     onClose();
                     openSignIn();
@@ -169,8 +177,8 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
                 />
                 <Row
                   icon={UserPlus}
-                  label="Sign up"
-                  detail="New to PrintAir"
+                  label={say('Sign up', 'Mag-sign up')}
+                  detail={say('New to PrintAir', 'Bago sa PrintAir')}
                   onClick={() => {
                     onClose();
                     navigate('/signup');
@@ -178,8 +186,8 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
                 />
                 <Row
                   icon={Building2}
-                  label="Join as a Printing Partner"
-                  detail="Receive matched print projects"
+                  label={say('Join as a Printing Partner', 'Sumali bilang Printing Partner')}
+                  detail={say('Receive matched print projects', 'Tumanggap ng mga print project na swak sa iyo')}
                   onClick={() => {
                     onClose();
                     navigate('/signup?role=partner');
@@ -187,8 +195,8 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
                 />
                 <Row
                   icon={Palette}
-                  label="Apply as a designer"
-                  detail="Print-ready design commissions"
+                  label={say('Apply as a designer', 'Mag-apply bilang designer')}
+                  detail={say('Print-ready design commissions', 'Mga design commission na print-ready')}
                   onClick={() => {
                     onClose();
                     navigate('/signup?role=designer');
@@ -199,8 +207,8 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
             {available && (
               <Row
                 icon={Download}
-                label="Install the app"
-                detail="Add PrintAir to your home screen"
+                label={say('Install the app', 'I-install ang app')}
+                detail={say('Add PrintAir to your home screen', 'Idagdag ang PrintAir sa home screen mo')}
                 onClick={() => {
                   if (how === 'prompt') void install();
                   else setIosOpen(true);
@@ -209,25 +217,28 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
             )}
             <Row
               icon={Gift}
-              label="Invite a ka-negosyo"
-              detail="Share PrintAir with a fellow business owner"
+              label={say('Invite a ka-negosyo', 'Mag-imbita ng ka-negosyo')}
+              detail={say('Share PrintAir with a fellow business owner', 'I-share ang PrintAir sa kapwa business owner')}
               onClick={async () => {
                 const how = await shareText({
                   title: 'PrintAir',
-                  text: 'I use PrintAir to get printing and packaging quotes from verified printers. Free to post, and you compare real quotations:',
+                  text: say(
+                    'I use PrintAir to get printing and packaging quotes from verified printers. Free to post, and you compare real quotations:',
+                    'Gamit ko ang PrintAir para makakuha ng printing at packaging quotes mula sa verified printers. Libre mag-post, at maikukumpara mo ang totoong quotations:',
+                  ),
                   url: window.location.origin,
                 });
-                if (how === 'copied') toast('Link copied. Paste it into Messenger or Viber.', 'success');
+                if (how === 'copied') toast(say('Link copied. Paste it into Messenger or Viber.', 'Na-copy na ang link. I-paste sa Messenger o Viber.'), 'success');
               }}
             />
-            <Row icon={LifeBuoy} label="Help" detail="How PrintAir works" onClick={() => go('/#how')} />
+            <Row icon={LifeBuoy} label={say('Help', 'Tulong')} detail={say('How PrintAir works', 'Paano gumagana ang PrintAir')} onClick={() => go('/#how')} />
 
-            <p className="px-3 pb-1 pt-4 text-xs font-extrabold uppercase tracking-wider text-ink-400">This device</p>
-            <Toggle icon={Languages} label="Taglish" detail="Show the whole app in Taglish" on={prefs.voice === 'taglish'} onChange={(on) => setPref('voice', on ? 'taglish' : 'en')} />
+            <p className="px-3 pb-1 pt-4 text-xs font-extrabold uppercase tracking-wider text-ink-400">{say('This device', 'Itong device')}</p>
+            <Toggle icon={Languages} label="Taglish" detail={say('Show the whole app in Taglish', 'Ipakita ang buong app sa Taglish')} on={prefs.voice === 'taglish'} onChange={(on) => setPref('voice', on ? 'taglish' : 'en')} />
             <Toggle
               icon={Volume2}
-              label="Sounds and vibration"
-              detail="A chime when something good happens"
+              label={say('Sounds and vibration', 'Sounds at vibration')}
+              detail={say('A chime when something good happens', 'May chime kapag may magandang nangyari')}
               on={prefs.sounds}
               onChange={(on) => {
                 setPref('sounds', on);
@@ -238,7 +249,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
             {session && (
               <Row
                 icon={LogOut}
-                label="Sign out"
+                label={say('Sign out', 'Mag-log out')}
                 tone="danger"
                 onClick={async () => {
                   onClose();

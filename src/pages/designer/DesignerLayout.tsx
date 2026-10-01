@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getDesignerOpportunities } from '@/lib/api/designer';
 import { getDesignerOrders } from '@/lib/api/designOrders';
 import { PageLoader } from '@/components/ui/states';
+import { useSay } from '@/delight/prefs';
 
 /**
  * Designer workspace shell.
@@ -20,6 +21,7 @@ import { PageLoader } from '@/components/ui/states';
 export default function DesignerLayout() {
   const { designerProfile } = useAuth();
   const location = useLocation();
+  const say = useSay();
   const [newOpportunities, setNewOpportunities] = useState(0);
   const [readyToUpdate, setReadyToUpdate] = useState(0);
 
@@ -45,18 +47,18 @@ export default function DesignerLayout() {
 
   const nav: ShellNavItem[] = useMemo(
     () => [
-      { to: '/designer', label: 'Home', icon: Home, end: true },
-      { to: '/designer/opportunities', label: 'Job Board', short: 'Jobs', icon: Inbox, count: newOpportunities },
-      { to: '/designer/orders', label: 'My Orders', short: 'Orders', icon: Package, count: readyToUpdate },
-      { to: '/designer/profile', label: 'My Profile', short: 'Profile', icon: UserCircle },
+      { to: '/designer', label: say('Home', 'Home'), icon: Home, end: true },
+      { to: '/designer/opportunities', label: say('Job Board', 'Job Board'), short: say('Jobs', 'Jobs'), icon: Inbox, count: newOpportunities },
+      { to: '/designer/orders', label: say('My Orders', 'Mga order ko'), short: say('Orders', 'Orders'), icon: Package, count: readyToUpdate },
+      { to: '/designer/profile', label: say('My Profile', 'Profile ko'), short: say('Profile', 'Profile'), icon: UserCircle },
     ],
-    [newOpportunities, readyToUpdate],
+    [newOpportunities, readyToUpdate, say],
   );
 
   return (
     <AppShell
       navItems={nav}
-      roleLabel="Designer"
+      roleLabel={say('Designer', 'Designer')}
       banner={<StatusBanner status={designerProfile?.status} reason={designerProfile?.review_reason} />}
     >
       {/* Keeps the tabs and side rail on screen while the next page's code arrives. */}
@@ -68,13 +70,17 @@ export default function DesignerLayout() {
 }
 
 function StatusBanner({ status, reason }: { status?: string; reason?: string | null }) {
+  const say = useSay();
   if (!status || status === 'active') return null;
 
   if (status === 'pending_review') {
     return (
       <div className="mx-auto max-w-5xl px-5 pt-4 sm:px-8">
         <Banner tone="warning">
-          Your application is being reviewed. Adding portfolio samples helps — work starts arriving once you are approved.
+          {say(
+            'Your application is being reviewed. Adding portfolio samples helps — work starts arriving once you are approved.',
+            'Nire-review pa ang application mo. Makakatulong ang pag-add ng portfolio samples — darating ang work kapag approved ka na.',
+          )}
         </Banner>
       </div>
     );
@@ -84,8 +90,11 @@ function StatusBanner({ status, reason }: { status?: string; reason?: string | n
   return (
     <div className="mx-auto max-w-5xl px-5 pt-4 sm:px-8">
       <Banner tone="danger">
-        {isRejected ? 'Your application was not approved.' : 'Your designer account is suspended.'}
-        {reason ? ` ${reason}` : ''} Contact PrintAir support if you would like to discuss it.
+        {isRejected
+          ? say('Your application was not approved.', 'Hindi naaprubahan ang application mo.')
+          : say('Your designer account is suspended.', 'Naka-suspend ang designer account mo.')}
+        {reason ? ` ${reason}` : ''}{' '}
+        {say('Contact PrintAir support if you would like to discuss it.', 'Kontakin ang PrintAir support kung gusto mo itong pag-usapan.')}
       </Banner>
     </div>
   );

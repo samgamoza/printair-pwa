@@ -9,14 +9,12 @@ import { EmptyState, ErrorState, PageLoader } from '@/components/ui/states';
 import { ColorBar, Halftone, RegistrationMark } from '@/components/ui/Marks';
 import { getPartnerPublicProfile, type PartnerDirectoryRow } from '@/lib/api/directory';
 import { getProviderReviews, type ReviewRow } from '@/lib/api/reviews';
-import { CATEGORIES } from '@/data/catalog';
+import { PROVIDER_CAPABILITY_TL, categoryNameFor, tlLabel } from '@/data/catalog';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSay, useVoice } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 
-const BACK = { to: '/partners', label: 'All partners' };
-
-function categoryName(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.name ?? id;
-}
+const BACK = { to: '/partners', label: 'All partners', labelTl: 'Lahat ng partners' };
 
 export default function PartnerPublicProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +22,10 @@ export default function PartnerPublicProfilePage() {
   const [partner, setPartner] = useState<PartnerDirectoryRow | null | undefined>(undefined);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const say = useSay();
+  const voice = useVoice();
+  const sayMsg = useSayMsg();
+  const back = { to: BACK.to, label: say(BACK.label, BACK.labelTl) };
 
   const load = useCallback(() => {
     if (!id) return;
@@ -45,35 +47,43 @@ export default function PartnerPublicProfilePage() {
 
   if (error) {
     return (
-      <PublicShell back={BACK}>
-        <ErrorState title="Couldn't load this printing partner" message={error} onRetry={load} />
+      <PublicShell back={back}>
+        <ErrorState
+          title={say("Couldn't load this printing partner", 'Hindi ma-load ang printing partner na ito')}
+          message={
+            error === 'Could not load this printing partner.'
+              ? say(error, 'Hindi ma-load ang printing partner na ito.')
+              : sayMsg(error)
+          }
+          onRetry={load}
+        />
       </PublicShell>
     );
   }
 
   if (partner === undefined) {
     return (
-      <PublicShell back={BACK}>
-        <PageLoader label="Loading…" />
+      <PublicShell back={back}>
+        <PageLoader label={say('Loading…', 'Sandali lang…')} />
       </PublicShell>
     );
   }
 
   if (partner === null) {
     return (
-      <PublicShell back={BACK}>
+      <PublicShell back={back}>
         <EmptyState
           icon={SearchX}
           tone="cyan"
-          title="This printing partner could not be found."
-          action={<ButtonLink to="/partners">Browse all partners</ButtonLink>}
+          title={say('This printing partner could not be found.', 'Hindi mahanap ang printing partner na ito.')}
+          action={<ButtonLink to="/partners">{say('Browse all partners', 'Tingnan lahat ng partners')}</ButtonLink>}
         />
       </PublicShell>
     );
   }
 
   return (
-    <PublicShell back={BACK}>
+    <PublicShell back={back}>
       <section className="overflow-hidden rounded-4xl bg-white shadow-soft ring-1 ring-ink-900/5">
         <div className="relative h-24 overflow-hidden bg-cyan-300 sm:h-32">
           <Halftone className="-right-8 -top-16 h-56 w-56 rounded-full text-cyan-600/60" />
@@ -88,7 +98,7 @@ export default function PartnerPublicProfilePage() {
             <div className="flex items-center gap-1.5 rounded-2xl bg-sun-100 px-4 py-2 ring-1 ring-sun-300">
               <Star className="h-5 w-5 fill-sun-400 text-sun-400" />
               <span className="font-display text-lg font-extrabold text-ink-950">
-                {Number(partner.average_rating) > 0 ? Number(partner.average_rating).toFixed(1) : 'New'}
+                {Number(partner.average_rating) > 0 ? Number(partner.average_rating).toFixed(1) : say('New', 'Bago')}
               </span>
               <span className="text-sm text-ink-600">({partner.review_count})</span>
             </div>
@@ -103,11 +113,11 @@ export default function PartnerPublicProfilePage() {
 
           {(partner.categories ?? []).length > 0 && (
             <div className="mt-5">
-              <p className="slug text-ink-500">What they print</p>
+              <p className="slug text-ink-500">{say('What they print', 'Ano ang pini-print nila')}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(partner.categories ?? []).map((c) => (
                   <Badge key={c} tone="cyan" dot={false}>
-                    {categoryName(c)}
+                    {categoryNameFor(c, voice)}
                   </Badge>
                 ))}
               </div>
@@ -116,11 +126,11 @@ export default function PartnerPublicProfilePage() {
 
           {(partner.services ?? []).length > 0 && (
             <div className="mt-4">
-              <p className="slug text-ink-500">Services</p>
+              <p className="slug text-ink-500">{say('Services', 'Services')}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(partner.services ?? []).map((s) => (
                   <Badge key={s} tone="neutral" dot={false}>
-                    {s}
+                    {tlLabel(PROVIDER_CAPABILITY_TL, s, voice)}
                   </Badge>
                 ))}
               </div>
@@ -128,15 +138,19 @@ export default function PartnerPublicProfilePage() {
           )}
 
           <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-3xl bg-ink-50 p-4 sm:grid-cols-3 sm:p-5">
-            <Stat icon={<CheckCircle2 className="h-3.5 w-3.5" />} label="Completed projects" value={String(partner.completed_projects)} />
+            <Stat icon={<CheckCircle2 className="h-3.5 w-3.5" />} label={say('Completed projects', 'Natapos na projects')} value={String(partner.completed_projects)} />
             {partner.typical_turnaround_days && (
-              <Stat icon={<Clock className="h-3.5 w-3.5" />} label="Typical turnaround" value={`${partner.typical_turnaround_days} days`} />
+              <Stat
+                icon={<Clock className="h-3.5 w-3.5" />}
+                label={say('Typical turnaround', 'Karaniwang turnaround (tagal ng paggawa)')}
+                value={say(`${partner.typical_turnaround_days} days`, `${partner.typical_turnaround_days} araw`)}
+              />
             )}
             {partner.service_areas && partner.service_areas.length > 0 && (
               <div className="col-span-2 min-w-0 sm:col-span-1">
                 <Stat
                   icon={<MapPin className="h-3.5 w-3.5" />}
-                  label="Service areas"
+                  label={say('Service areas', 'Service areas')}
                   value={<span className="block whitespace-normal">{partner.service_areas.join(', ')}</span>}
                 />
               </div>
@@ -147,7 +161,7 @@ export default function PartnerPublicProfilePage() {
           {(!profile || profile.role === 'customer') && (
             <div className="mt-6">
               <ButtonLink to="/#builder" variant="accent" size="lg" iconRight={<ArrowRight className="h-5 w-5" />} className="w-full sm:w-auto">
-                Start a project
+                {say('Start a project', 'Mag-start ng project')}
               </ButtonLink>
             </div>
           )}
@@ -156,11 +170,11 @@ export default function PartnerPublicProfilePage() {
 
       <section className="mt-10">
         <h2 className="flex items-center gap-2.5 text-2xl text-ink-950">
-          Reviews
+          {say('Reviews', 'Reviews')}
           {reviews.length > 0 && <span className="rounded-full bg-ink-100 px-2.5 py-0.5 font-sans text-sm font-bold text-ink-600">{reviews.length}</span>}
         </h2>
         {reviews.length === 0 ? (
-          <p className="mt-3 text-ink-500">No reviews yet.</p>
+          <p className="mt-3 text-ink-500">{say('No reviews yet.', 'Wala pang reviews.')}</p>
         ) : (
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {reviews.map((r) => (
@@ -174,7 +188,7 @@ export default function PartnerPublicProfilePage() {
                 {r.comment && <p className="mt-3 whitespace-pre-line text-ink-800">{r.comment}</p>}
                 {r.would_work_again && (
                   <p className="mt-3 flex items-center gap-1.5 text-sm font-bold text-leaf-700">
-                    <ThumbsUp className="h-4 w-4" /> Would work with them again
+                    <ThumbsUp className="h-4 w-4" /> {say('Would work with them again', 'Gusto ulit silang makatrabaho')}
                   </p>
                 )}
               </Card>

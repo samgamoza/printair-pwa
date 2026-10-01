@@ -2,93 +2,131 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Sparkles, Send, ArrowRight } from 'lucide-react';
 import { InkLoader, PlaneGlyph } from '@/components/ui/Marks';
 import { supabase } from '@/lib/api/client';
+import { useSay } from '@/delight/prefs';
 
 type Msg = { role: 'user' | 'ai'; text: string; cta?: string; ctaCategory?: string };
 
-const QUICK_PROMPTS = [
-  "I'm opening a coffee shop — where do I start?",
-  'What packaging is best for a bakery?',
-  'How fast can I get labels printed?',
-  'I already have a sample — can you match it?',
+// Sent as the message text in whichever language is on screen; the Taglish ones still hit the same
+// keyword replies below (coffee / bakery / label / sample stay English in Taglish).
+const QUICK_PROMPTS: { text: string; textTl: string }[] = [
+  { text: "I'm opening a coffee shop — where do I start?", textTl: 'Magbubukas ako ng coffee shop — saan ako magsisimula?' },
+  { text: 'What packaging is best for a bakery?', textTl: 'Anong packaging ang best para sa bakery?' },
+  { text: 'How fast can I get labels printed?', textTl: 'Gaano kabilis ma-print ang labels?' },
+  { text: 'I already have a sample — can you match it?', textTl: 'May sample na ako — kaya n’yo bang gayahin?' },
 ];
 
-const ASSISTANT_REPLIES: { match: RegExp; reply: string; cta?: string; category?: string }[] = [
+// Keywords cover English and the Taglish people actually type (kape, panaderya, magkano…).
+const ASSISTANT_REPLIES: { match: RegExp; reply: string; replyTl: string; cta?: string; ctaTl?: string; category?: string }[] = [
   {
-    match: /coffee|cafe|caf\u00e9/i,
+    match: /coffee|cafe|caf\u00e9|kape|kapihan/i,
     reply:
       'Great choice! For a coffee shop, most owners start with cup sleeves, pastry boxes, and takeaway bags. I can open the Project Builder preset to Coffee Shop so you just pick what you want to begin with.',
+    replyTl:
+      'Nice! Para sa coffee shop, kadalasang nagsisimula ang owners sa cup sleeves, pastry boxes at takeaway bags. Puwede kong buksan ang Project Builder na naka-set sa Coffee Shop para pipiliin mo na lang kung alin ang uunahin.',
     cta: 'Start a coffee shop project',
+    ctaTl: 'Mag-start ng coffee shop project',
     category: 'coffee',
   },
   {
-    match: /bakery|cake|pastry/i,
+    match: /bakery|cake|pastry|panaderya|tinapay|keyk/i,
     reply:
       'Bakeries usually need cake boxes, pastry trays, and ingredient labels first. Our Project Builder has a dedicated Bakery path that recommends exactly those. Shall I open it for you?',
+    replyTl:
+      'Kadalasan, cake boxes, pastry trays at ingredient labels ang unang kailangan ng bakery. May sariling Bakery path ang Project Builder namin na iyan mismo ang nire-recommend. Buksan ko na ba?',
     cta: 'Start a bakery project',
+    ctaTl: 'Mag-start ng bakery project',
     category: 'bakery',
   },
   {
-    match: /label|sticker/i,
+    match: /label|sticker|istiker/i,
     reply:
       'Labels and stickers are one of the fastest products we produce. Roll labels are best for machine application; die-cut stickers are great for branding. I can open the Project Builder on Labels & Stickers \u2014 want to?',
+    replyTl:
+      'Ang labels at stickers ay isa sa pinakamabilis naming ma-produce. Roll labels ang best para sa machine application; magaganda naman ang die-cut stickers para sa branding. Buksan ko ba ang Project Builder sa Labels & Stickers?',
     cta: 'Start a labels project',
+    ctaTl: 'Mag-start ng labels project',
     category: 'labels',
   },
   {
-    match: /fast|rush|asap|quick|timeline/i,
+    match: /fast|rush|asap|quick|timeline|bilis|madalian|agad/i,
     reply:
       'Digital printing can turn around labels and cards in as little as 2\u20133 days. Packaging usually takes 2\u20133 weeks. When you start a project, pick the rush timeline and we fast-track it.',
+    replyTl:
+      'Sa digital printing, puwedeng matapos ang labels at cards sa loob lang ng 2\u20133 araw. Ang packaging ay kadalasang 2\u20133 linggo. Pag nag-start ka ng project, piliin ang rush na timeline at bibilisan namin.',
     cta: 'Start a project',
+    ctaTl: 'Mag-start ng project',
   },
   {
-    match: /sample|match|reference|copy/i,
+    match: /sample|match|reference|copy|gayahin|kopya/i,
     reply:
       'Absolutely \u2014 bring your sample and we\u2019ll reverse-engineer and often improve it. Choose "Bring Your Own Sample" in the Project Builder and describe what you have.',
+    replyTl:
+      'Oo naman \u2014 dalhin mo ang sample mo at aaralin namin ito, madalas pa naming napapaganda. Piliin ang "Bring Your Own Sample" sa Project Builder at ilarawan ang meron ka.',
     cta: 'Start with a sample',
+    ctaTl: 'Magsimula sa sample',
     category: 'sample',
   },
   {
     match: /beauty|cosmetic|skincare|skin/i,
     reply:
       'For beauty and skincare, premium product boxes and waterproof labels are the usual starting point. Our Beauty path recommends those plus box sleeves for an elevated unboxing feel.',
+    replyTl:
+      'Para sa beauty at skincare, premium product boxes at waterproof labels ang karaniwang simula. Iyan ang nire-recommend ng Beauty path namin, plus box sleeves para sa mas sosyal na unboxing.',
     cta: 'Start a beauty project',
+    ctaTl: 'Mag-start ng beauty project',
     category: 'beauty',
   },
   {
-    match: /price|cost|quote|how much|expensive/i,
+    match: /price|cost|quote|how much|expensive|presyo|magkano|mahal/i,
     reply:
       'Pricing depends on quantity, material, and finish \u2014 but you never need to figure that out alone. Start a project and we\u2019ll send a clear, jargon-free plan with pricing.',
+    replyTl:
+      'Nakadepende ang presyo sa quantity, material at finish \u2014 pero hindi mo kailangang alamin iyan nang mag-isa. Mag-start ng project at padadalhan ka namin ng malinaw na plan na may presyo, walang jargon.',
     cta: 'Start a project',
+    ctaTl: 'Mag-start ng project',
   },
 ];
 
 const FALLBACK =
   'I can help you start a printing or packaging project, recommend materials, or answer questions about PrintAir. The easiest next step is to open the Project Builder \u2014 it guides you visually, no printing knowledge needed. Want me to open it?';
+const FALLBACK_TL =
+  'Matutulungan kitang mag-start ng printing o packaging project, mag-recommend ng materials, o sumagot sa tanong tungkol sa PrintAir. Pinakamadaling next step: buksan ang Project Builder \u2014 visual ang gabay nito, hindi mo kailangang marunong sa printing. Buksan ko na ba?';
 
 const GREETING =
   "Hi! I\u2019m your PrintAir assistant. I can help you figure out what to print, recommend materials, or start a project. What are you working on?";
+const GREETING_TL =
+  'Hi! Ako ang PrintAir assistant mo. Matutulungan kitang alamin kung ano ang ipi-print, mag-recommend ng materials, o mag-start ng project. Ano ang ginagawa mo?';
 
 // Proactive suggestions based on scroll position
-const SECTION_SUGGESTIONS: { id: string; text: string; cta: string; category?: string }[] = [
+// State keeps the English text/cta (the cta also decides partner vs builder); the Tl twins are display only.
+const SECTION_SUGGESTIONS: { id: string; text: string; textTl: string; cta: string; ctaTl: string; category?: string }[] = [
   {
     id: 'builder',
     text: 'I noticed you\u2019re browsing the Project Builder. Would you like me to start one for you? Just tell me what you\u2019re making.',
+    textTl: 'Mukhang tinitingnan mo ang Project Builder. Gusto mo bang i-start ko na para sa iyo? Sabihin mo lang kung ano ang gagawin mo.',
     cta: 'Start a project',
+    ctaTl: 'Mag-start ng project',
   },
   {
     id: 'inspiration',
     text: 'See a success story you like? I can start a project in the same direction \u2014 just tell me which one caught your eye.',
+    textTl: 'May nagustuhan kang success story? Puwede akong mag-start ng project na ganoon din ang direksyon \u2014 sabihin mo lang kung alin.',
     cta: 'Start a project',
+    ctaTl: 'Mag-start ng project',
   },
   {
     id: 'partners',
     text: 'Wondering which partner is right for your project? Start a project and we\u2019ll match you automatically \u2014 no need to choose.',
+    textTl: 'Iniisip kung aling partner ang bagay sa project mo? Mag-start ng project at kami na ang magma-match \u2014 hindi mo na kailangang pumili.',
     cta: 'Start a project',
+    ctaTl: 'Mag-start ng project',
   },
   {
     id: 'providers',
     text: 'Are you a printing business? I can open the partner application for you \u2014 it takes under 2 minutes.',
+    textTl: 'Printing business ka ba? Puwede kong buksan ang partner application para sa iyo \u2014 wala pang 2 minuto.',
     cta: 'Apply as a partner',
+    ctaTl: 'Mag-apply bilang partner',
   },
 ];
 
@@ -98,6 +136,7 @@ type AssistantProps = {
 };
 
 export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([{ role: 'ai', text: GREETING }]);
   const [input, setInput] = useState('');
@@ -163,10 +202,14 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
   const generateReplyScripted = (text: string): { reply: string; cta?: string; category?: string } => {
     for (const r of ASSISTANT_REPLIES) {
       if (r.match.test(text)) {
-        return { reply: r.reply, cta: r.cta, category: r.category };
+        return {
+          reply: say(r.reply, r.replyTl),
+          cta: r.cta ? say(r.cta, r.ctaTl ?? r.cta) : r.cta,
+          category: r.category,
+        };
       }
     }
-    return { reply: FALLBACK, cta: 'Start a project' };
+    return { reply: say(FALLBACK, FALLBACK_TL), cta: say('Start a project', 'Mag-start ng project') };
   };
 
   /**
@@ -209,6 +252,9 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
     setThinking(false);
   };
 
+  // The section the proactive bubble came from, to show its text and cta in the current voice.
+  const proactiveSuggestion = SECTION_SUGGESTIONS.find((s) => s.text === proactiveText);
+
   const handleProactiveCta = () => {
     if (proactiveIsProvider && onOpenProvider) {
       onOpenProvider();
@@ -225,7 +271,7 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="fixed bottom-[calc(var(--sab)+1.25rem)] right-5 z-[90] flex h-16 w-16 items-center justify-center rounded-full bg-ink-950 text-white shadow-lift transition-transform duration-300 hover:scale-105 active:scale-95 sm:right-7"
-        aria-label={open ? 'Close PrintAir assistant' : 'Open PrintAir assistant'}
+        aria-label={open ? say('Close PrintAir assistant', 'Isara ang PrintAir assistant') : say('Open PrintAir assistant', 'Buksan ang PrintAir assistant')}
       >
         {pulse && !open && <span className="absolute inset-0 animate-pulse-ring rounded-full bg-magenta-400/60" aria-hidden="true" />}
         {unread && !open && (
@@ -244,7 +290,7 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
           open ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0'
         }`}
         role="dialog"
-        aria-label="PrintAir assistant"
+        aria-label={say('PrintAir assistant', 'PrintAir assistant')}
         aria-hidden={!open}
         // Closed, the panel is only faded out, so without this its buttons stay reachable by keyboard.
         {...(open ? {} : ({ inert: '' } as Record<string, string>))}
@@ -259,13 +305,13 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
             </span>
             <div className="relative flex-1">
               <p className="font-display text-lg font-bold leading-tight">PrintAir Assistant</p>
-              <p className="text-sm text-white/60">{poweredByAi ? 'AI-powered printing guide' : 'Your printing guide'}</p>
+              <p className="text-sm text-white/60">{poweredByAi ? say('AI-powered printing guide', 'AI-powered na printing guide') : say('Your printing guide', 'Printing guide mo')}</p>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-              aria-label="Close assistant"
+              aria-label={say('Close assistant', 'Isara ang assistant')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -281,7 +327,8 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
                       m.role === 'user' ? 'rounded-tr-md bg-ink-950 text-white' : 'rounded-tl-md bg-white text-ink-900 shadow-soft'
                     }`}
                   >
-                    {m.text}
+                    {/* The greeting stays English in state (it is sent as history); it is shown in the current voice. */}
+                    {i === 0 && m.role === 'ai' && m.text === GREETING ? say(GREETING, GREETING_TL) : m.text}
                   </div>
                   {m.cta && (
                     <button
@@ -304,14 +351,16 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
             {proactiveText && !thinking && messages.length <= 1 && (
               <div className="flex animate-fade-up justify-start">
                 <div className="max-w-[85%] space-y-2">
-                  <div className="rounded-3xl rounded-tl-md bg-sun-100 px-4 py-2.5 leading-relaxed text-ink-900 ring-1 ring-sun-300">{proactiveText}</div>
+                  <div className="rounded-3xl rounded-tl-md bg-sun-100 px-4 py-2.5 leading-relaxed text-ink-900 ring-1 ring-sun-300">
+                    {proactiveSuggestion ? say(proactiveSuggestion.text, proactiveSuggestion.textTl) : proactiveText}
+                  </div>
                   {proactiveCta && (
                     <button
                       type="button"
                       onClick={handleProactiveCta}
                       className="group inline-flex min-h-10 items-center gap-2 rounded-full bg-ink-950 px-4 text-sm font-bold text-white transition-colors hover:bg-ink-800"
                     >
-                      {proactiveCta}
+                      {proactiveSuggestion && proactiveSuggestion.cta === proactiveCta ? say(proactiveCta, proactiveSuggestion.ctaTl) : proactiveCta}
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                     </button>
                   )}
@@ -322,7 +371,7 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
             {thinking && (
               <div className="flex animate-fade-in justify-start">
                 <div className="rounded-3xl rounded-tl-md bg-white px-4 py-3.5 shadow-soft">
-                  <InkLoader label="Thinking" className="[&>span]:h-2 [&>span]:w-2" />
+                  <InkLoader label={say('Thinking', 'Nag-iisip')} className="[&>span]:h-2 [&>span]:w-2" />
                 </div>
               </div>
             )}
@@ -333,12 +382,12 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
             <div className="no-scrollbar flex gap-2 overflow-x-auto border-t border-ink-100 bg-paper-200 px-4 pb-3 pt-3">
               {QUICK_PROMPTS.map((q) => (
                 <button
-                  key={q}
+                  key={q.text}
                   type="button"
-                  onClick={() => send(q)}
+                  onClick={() => send(say(q.text, q.textTl))}
                   className="min-h-10 shrink-0 rounded-full bg-white px-4 text-sm font-bold text-ink-700 ring-1 ring-ink-900/10 transition-colors hover:text-ink-950 hover:ring-ink-900"
                 >
-                  {q}
+                  {say(q.text, q.textTl)}
                 </button>
               ))}
             </div>
@@ -352,8 +401,8 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') send(input);
               }}
-              placeholder="Ask anything…"
-              aria-label="Message the assistant"
+              placeholder={say('Ask anything…', 'Magtanong ka…')}
+              aria-label={say('Message the assistant', 'Mag-message sa assistant')}
               className="min-h-12 flex-1 rounded-full bg-ink-100 px-5 text-ink-900 outline-none placeholder:text-ink-400 focus:ring-2 focus:ring-ink-900"
             />
             <button
@@ -361,7 +410,7 @@ export function Assistant({ onOpenBuilder, onOpenProvider }: AssistantProps) {
               onClick={() => send(input)}
               disabled={!input.trim() || thinking}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-magenta-500 text-white transition-all hover:bg-magenta-600 active:scale-95 disabled:opacity-40"
-              aria-label="Send"
+              aria-label={say('Send', 'Ipadala')}
             >
               <Send className="h-5 w-5" />
             </button>

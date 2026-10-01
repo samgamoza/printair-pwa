@@ -15,12 +15,17 @@ import {
   PACKAGING_TYPES,
   QUANTITY_OPTIONS,
   TIMELINE_OPTIONS,
+  DIMENSION_AXIS_TL,
+  catalogText,
   dimensionShapeFor,
+  tlLabel,
   type CatalogCategory,
   type DimensionShape,
   type DimensionUnit,
 } from '@/data/catalog';
 import { useAuth } from '@/contexts/AuthContext';
+import { getPrefs, useSay, useVoice } from '@/delight/prefs';
+import { useSayMsg } from '@/i18n/messages';
 import { useFlowSkin } from '@/lib/look';
 import { readBudget, stripBudget, withBudget } from '@/delight/budget';
 import { MockupPreview } from '@/delight/MockupPreview';
@@ -73,6 +78,7 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
   const { session, profile, openSignIn } = useAuth();
   const navigate = useNavigate();
   const skin = useFlowSkin();
+  const say = useSay();
 
   const [step, setStep] = useState<Step>('category');
   const [category, setCategory] = useState<CatalogCategory | null>(null);
@@ -248,7 +254,14 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
           setFinishingPref(template.finishing_pref ?? '');
         }
       })
-      .catch(() => setError('Could not start your project. Please try again.'))
+      .catch(() =>
+        setError(
+          // Read the voice directly (not via useSay) so this effect's dependencies stay as they were.
+          getPrefs().voice === 'taglish'
+            ? 'Hindi masimulan ang project mo. Subukan ulit.'
+            : 'Could not start your project. Please try again.',
+        ),
+      )
       .finally(() => setCreatingDraft(false));
   }, [step, session, profile, draft, creatingDraft, category, item, packaging, quantity, timeline, template]);
 
@@ -277,7 +290,7 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
       handleClose();
       navigate('/dashboard');
     } catch {
-      setError('Could not save your project. Please try again.');
+      setError(say('Could not save your project. Please try again.', 'Hindi ma-save ang project mo. Subukan ulit.'));
     } finally {
       setSavingDraft(false);
     }
@@ -311,7 +324,14 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
       setStep('done');
       celebrate();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong while sending your project. Please try again.');
+      setError(
+        e instanceof Error
+          ? e.message
+          : say(
+              'Something went wrong while sending your project. Please try again.',
+              'May nagkaproblema habang ipinapadala ang project mo. Subukan ulit.',
+            ),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -362,9 +382,9 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
                 loading={savingDraft}
                 icon={<Save className="h-5 w-5" />}
                 className="shrink-0 max-sm:w-14 max-sm:px-0"
-                aria-label="Save and continue later"
+                aria-label={say('Save and continue later', 'I-save at ituloy mamaya')}
               >
-                <span className="hidden sm:inline">Save &amp; continue later</span>
+                <span className="hidden sm:inline">{say('Save & continue later', 'I-save at ituloy mamaya')}</span>
               </Button>
               <Button
                 variant="accent"
@@ -376,10 +396,12 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
                 icon={<Send className="h-5 w-5 max-sm:hidden" />}
                 className="min-w-0 max-sm:px-4"
               >
-                Send to printing partners
+                {say('Send to printing partners', 'Ipadala sa printing partners')}
               </Button>
             </div>
-            <p className="mt-2 text-center text-xs font-medium text-ink-500">No commitment · Matching partners respond with quotations</p>
+            <p className="mt-2 text-center text-xs font-medium text-ink-500">
+              {say('No commitment · Matching partners respond with quotations', 'Walang commitment · Magpapadala ng quotations ang mga swak na partner')}
+            </p>
           </div>
         ) : undefined
       }
@@ -392,7 +414,7 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
                 <button
                   type="button"
                   onClick={goBack}
-                  aria-label="Back"
+                  aria-label={say('Back', 'Bumalik')}
                   className="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-700 hover:bg-ink-100 active:scale-95"
                 >
                   <ArrowLeft className="h-5 w-5" />
@@ -401,7 +423,7 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
                 <RegistrationMark className="h-6 w-6 text-ink-300" />
               )}
               <p id="pb-title" className="slug text-ink-500">
-                Project builder
+                {say('Project builder', 'Project builder')}
               </p>
             </div>
             {!category?.isSpecial && (
@@ -429,8 +451,8 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
 
           {step === 'quantity' && (
             <ChoiceStep
-              title="How many do you need?"
-              subtitle="Pick the range that fits. We'll refine exact quantities later."
+              title={say('How many do you need?', 'Ilan ang kailangan mo?')}
+              subtitle={say("Pick the range that fits. We'll refine exact quantities later.", 'Piliin ang range na swak. Aayusin natin ang eksaktong quantity mamaya.')}
               options={QUANTITY_OPTIONS}
               onPick={selectQuantity}
               selected={quantity}
@@ -439,8 +461,8 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
 
           {step === 'timeline' && (
             <ChoiceStep
-              title="When do you need it?"
-              subtitle="Your timeline affects production scheduling and pricing."
+              title={say('When do you need it?', 'Kailan mo kailangan?')}
+              subtitle={say('Your timeline affects production scheduling and pricing.', 'Apektado ng timeline mo ang production schedule at presyo.')}
               options={TIMELINE_OPTIONS}
               onPick={selectTimeline}
               selected={timeline}
@@ -453,7 +475,7 @@ export function ProjectBuilder({ open, onClose, initialCategoryId, onWantDesigne
             ) : creatingDraft || !draft ? (
               <div className="flex flex-col items-center gap-4 py-24 text-ink-500">
                 <InkLoader className="[&>span]:h-3.5 [&>span]:w-3.5" />
-                <p className="text-sm font-medium">Setting up your project…</p>
+                <p className="text-sm font-medium">{say('Setting up your project…', 'Inihahanda ang project mo…')}</p>
               </div>
             ) : (
               <DetailsStep
@@ -551,9 +573,13 @@ function OptionCard({
 }
 
 function CategoryStep({ onPick }: { onPick: (id: string) => void }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up">
-      <StepHeading title="What are you making?" subtitle="Choose the closest match — we'll guide the rest." />
+      <StepHeading
+        title={say('What are you making?', 'Ano ang gagawin mo?')}
+        subtitle={say("Choose the closest match — we'll guide the rest.", 'Piliin ang pinakamalapit — kami na ang bahala sa iba.')}
+      />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {CATEGORIES.map((cat, i) => (
           <button
@@ -574,11 +600,13 @@ function CategoryStep({ onPick }: { onPick: (id: string) => void }) {
                 <cat.icon className="h-6 w-6" strokeWidth={1.9} />
               </span>
               {cat.isSpecial && (
-                <span className="rounded-full bg-sun-400 px-2 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-wider text-ink-950">Pro</span>
+                <span className="rounded-full bg-sun-400 px-2 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-wider text-ink-950">{say('Pro', 'Pro')}</span>
               )}
             </span>
-            <span className="mt-auto pt-4 font-display text-[1.05rem] font-bold leading-tight">{cat.name}</span>
-            <span data-option-sub className={`mt-1 line-clamp-2 text-xs leading-snug ${cat.isSpecial ? 'text-white/60' : 'text-ink-700'}`}>{cat.tagline}</span>
+            <span className="mt-auto pt-4 font-display text-[1.05rem] font-bold leading-tight">{say(cat.name, cat.nameTl ?? cat.name)}</span>
+            <span data-option-sub className={`mt-1 line-clamp-2 text-xs leading-snug ${cat.isSpecial ? 'text-white/60' : 'text-ink-700'}`}>
+              {say(cat.tagline, cat.taglineTl ?? cat.tagline)}
+            </span>
           </button>
         ))}
       </div>
@@ -595,17 +623,26 @@ function RecommendStep({
   onPick: (id: string) => void;
   selected: string | null;
 }) {
+  const say = useSay();
+  const voice = useVoice();
+  const catName = say(category.name, category.nameTl ?? category.name);
   return (
     <div className="animate-fade-up">
       <p className="slug mb-2 text-magenta-600">
-        <Sparkles className="h-3.5 w-3.5" /> PrintAir recommends
+        <Sparkles className="h-3.5 w-3.5" /> {say('PrintAir recommends', 'Rekomendasyon ng PrintAir')}
       </p>
       <StepHeading
-        title="Which would you like to begin with?"
+        title={say('Which would you like to begin with?', 'Alin ang gusto mong simulan?')}
         subtitle={
-          <>
-            For <b className="text-ink-900">{category.name}</b>, these are a great place to start.
-          </>
+          voice === 'taglish' ? (
+            <>
+              Para sa <b className="text-ink-900">{catName}</b>, magandang simulan ang mga ito.
+            </>
+          ) : (
+            <>
+              For <b className="text-ink-900">{catName}</b>, these are a great place to start.
+            </>
+          )
         }
       />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -616,8 +653,8 @@ function RecommendStep({
               key={rec.id}
               active={active}
               onClick={() => onPick(rec.id)}
-              title={rec.name}
-              body={rec.description}
+              title={say(rec.name, rec.nameTl ?? rec.name)}
+              body={say(rec.description, rec.descriptionTl ?? rec.description)}
               lead={
                 <span
                   data-option-icon
@@ -660,16 +697,26 @@ function PackagingStep({
   const itemObj = category.recommendations.find((i) => i.id === itemId);
   const allowedIds = itemObj?.packagingOptions ?? PACKAGING_TYPES.map((p) => p.id);
   const options = PACKAGING_TYPES.filter((p) => allowedIds.includes(p.id));
+  const say = useSay();
+  const voice = useVoice();
+  const itemName = itemObj ? say(itemObj.name, itemObj.nameTl ?? itemObj.name) : undefined;
 
   return (
     <div className="animate-fade-up">
       <StepHeading
-        title="What feel are you going for?"
+        title={say('What feel are you going for?', 'Anong dating ang gusto mo?')}
         subtitle={
-          <>
-            Great choice. For <b className="text-ink-900">{itemObj?.name}</b>, pick the stock that sounds closest — we can refine it
-            later.
-          </>
+          voice === 'taglish' ? (
+            <>
+              Nice choice. Para sa <b className="text-ink-900">{itemName}</b>, piliin ang stock na pinakamalapit sa gusto mo — puwede
+              pa natin itong ayusin mamaya.
+            </>
+          ) : (
+            <>
+              Great choice. For <b className="text-ink-900">{itemName}</b>, pick the stock that sounds closest — we can refine it
+              later.
+            </>
+          )
         }
       />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -678,9 +725,9 @@ function PackagingStep({
             key={pkg.id}
             active={selected === pkg.id}
             onClick={() => onPick(pkg.id)}
-            title={pkg.name}
-            body={pkg.description}
-            foot={pkg.blurb}
+            title={say(pkg.name, pkg.nameTl ?? pkg.name)}
+            body={say(pkg.description, pkg.descriptionTl ?? pkg.description)}
+            foot={say(pkg.blurb, pkg.blurbTl ?? pkg.blurb)}
             lead={<span className="h-16 w-14 shrink-0 self-start rounded-2xl shadow-soft ring-1 ring-ink-900/10" style={STOCK_SWATCH[pkg.id]} aria-hidden="true" />}
           />
         ))}
@@ -698,16 +745,23 @@ function ChoiceStep({
 }: {
   title: string;
   subtitle: string;
-  options: { value: string; label: string; hint: string }[];
+  options: { value: string; label: string; labelTl?: string; hint: string; hintTl?: string }[];
   onPick: (id: string) => void;
   selected: string | null;
 }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up">
       <StepHeading title={title} subtitle={subtitle} />
       <div className="grid gap-3 sm:grid-cols-2">
         {options.map((opt) => (
-          <OptionCard key={opt.value} active={selected === opt.value} onClick={() => onPick(opt.value)} title={opt.label} body={opt.hint} />
+          <OptionCard
+            key={opt.value}
+            active={selected === opt.value}
+            onClick={() => onPick(opt.value)}
+            title={say(opt.label, opt.labelTl ?? opt.label)}
+            body={say(opt.hint, opt.hintTl ?? opt.hint)}
+          />
         ))}
       </div>
     </div>
@@ -715,20 +769,23 @@ function ChoiceStep({
 }
 
 function SignInPrompt({ onSignIn }: { onSignIn: () => void }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up py-10 text-center">
       <span className="mx-auto flex h-20 w-20 -rotate-6 items-center justify-center rounded-4xl bg-sun-300 text-ink-950">
         <Sparkles className="h-9 w-9" />
       </span>
-      <h3 className="mt-6 text-3xl text-ink-950">Almost there</h3>
+      <h3 className="mt-6 text-3xl text-ink-950">{say('Almost there', 'Malapit na')}</h3>
       <p className="mx-auto mt-3 max-w-sm text-ink-600">
-        Create your free PrintAir account (takes a few seconds) so we can save your project and send it to matching printing
-        partners.
+        {say(
+          'Create your free PrintAir account (takes a few seconds) so we can save your project and send it to matching printing partners.',
+          'Gumawa ng libreng PrintAir account (ilang segundo lang) para ma-save namin ang project mo at maipadala sa mga swak na printing partner.',
+        )}
       </p>
       <Button variant="accent" size="lg" className="mt-7" onClick={onSignIn} iconRight={<ArrowRight className="h-5 w-5" />}>
-        Log in or sign up
+        {say('Log in or sign up', 'Mag-log in o mag-sign up')}
       </Button>
-      <p className="mt-4 text-sm font-medium text-ink-500">Your answers stay right here.</p>
+      <p className="mt-4 text-sm font-medium text-ink-500">{say('Your answers stay right here.', 'Nandito lang ang mga sagot mo.')}</p>
     </div>
   );
 }
@@ -786,12 +843,25 @@ function DetailsStep({
   onWantDesigner: () => void;
   error: string | null;
 }) {
-  const heading = isSample ? 'Show us your sample' : isExpert ? 'Tell us your specifications' : 'A few more details';
-  const sub = isSample
-    ? 'Describe what you have and any improvements you want.'
+  const say = useSay();
+  const sayMsg = useSayMsg();
+  const voice = useVoice();
+  const heading = isSample
+    ? say('Show us your sample', 'Ipakita ang sample mo')
     : isExpert
-      ? 'Share the details you already know — we will route it to the right partners.'
-      : 'This is what printing partners will see when they review your project.';
+      ? say('Tell us your specifications', 'Sabihin ang specs mo')
+      : say('A few more details', 'Ilang details pa');
+  const sub = isSample
+    ? say('Describe what you have and any improvements you want.', 'Ilarawan ang meron ka at ang gusto mong i-improve.')
+    : isExpert
+      ? say(
+          'Share the details you already know — we will route it to the right partners.',
+          'I-share ang details na alam mo na — ipapadala namin ito sa tamang partners.',
+        )
+      : say(
+          'This is what printing partners will see when they review your project.',
+          'Ito ang makikita ng printing partners kapag ni-review nila ang project mo.',
+        );
 
   return (
     <div className="animate-fade-up">
@@ -799,31 +869,56 @@ function DetailsStep({
 
       {reorderOf && (
         <Banner tone="success" className="mb-5">
-          Printing &ldquo;{reorderOf}&rdquo; again. Everything is filled in from last time: change what you need, add your artwork, and
-          send. Printing partners will quote it fresh.
+          {voice === 'taglish' ? (
+            <>
+              Ipi-print ulit ang &ldquo;{reorderOf}&rdquo;. Naka-fill in na lahat mula noong huli: baguhin ang kailangan, idagdag ang
+              artwork mo, at ipadala. Bagong quote ang ibibigay ng printing partners.
+            </>
+          ) : (
+            <>
+              Printing &ldquo;{reorderOf}&rdquo; again. Everything is filled in from last time: change what you need, add your artwork,
+              and send. Printing partners will quote it fresh.
+            </>
+          )}
         </Banner>
       )}
 
       {(isSample || isExpert) && (
         <Banner tone="info" className="mb-5">
           {isSample
-            ? 'Attach a photo of your sample below and describe what you want changed.'
-            : 'Include size, material, quantity, and finish in the description for the fastest response.'}
+            ? say(
+                'Attach a photo of your sample below and describe what you want changed.',
+                'Mag-attach ng photo ng sample mo sa ibaba at ilarawan ang gusto mong baguhin.',
+              )
+            : say(
+                'Include size, material, quantity, and finish in the description for the fastest response.',
+                'Isama ang size, material, quantity at finish sa description para mas mabilis ang sagot.',
+              )}
         </Banner>
       )}
 
       <div className="space-y-5">
         <TextAreaField
-          label="Describe what you need"
+          label={say('Describe what you need', 'Ilarawan ang kailangan mo')}
           required
           value={description}
           onChange={setDescription}
-          placeholder="e.g. 8x8 inch windowed cake boxes with our logo printed in one colour."
+          placeholder={say(
+            'e.g. 8x8 inch windowed cake boxes with our logo printed in one colour.',
+            'hal. 8x8 inch na cake box na may window, naka-print ang logo namin sa isang kulay.',
+          )}
         />
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label="Exact quantity (optional)" type="number" inputMode="numeric" value={exactQuantity} onChange={setExactQuantity} placeholder="e.g. 500" />
-          <TextField label="Target date (optional)" type="date" value={targetDate} onChange={setTargetDate} />
+          <TextField
+            label={say('Exact quantity (optional)', 'Eksaktong quantity (opsyonal)')}
+            type="number"
+            inputMode="numeric"
+            value={exactQuantity}
+            onChange={setExactQuantity}
+            placeholder={say('e.g. 500', 'hal. 500')}
+          />
+          <TextField label={say('Target date (optional)', 'Target date (opsyonal)')} type="date" value={targetDate} onChange={setTargetDate} />
         </div>
 
         <DimensionsField shape={dimensionShapeFor(itemId)} value={sizeSpec} onChange={setSizeSpec} />
@@ -831,35 +926,55 @@ function DetailsStep({
             embossing and foil ended up in Notes where a partner may not look for
             them. This is the place for everything done to the print after printing. */}
         <UnsureField
-          label="Finishing and extras"
+          label={say('Finishing and extras', 'Finishing at extras')}
           value={finishingPref}
           onChange={setFinishingPref}
           rows={2}
-          placeholder="e.g. matte lamination, window, embossing, gold foil stamping"
-          hint="Anything done after printing. List as many as you need."
+          placeholder={say(
+            'e.g. matte lamination, window, embossing, gold foil stamping',
+            'hal. matte lamination, window, embossing, gold foil stamping',
+          )}
+          hint={say(
+            'Anything done after printing. List as many as you need.',
+            'Kahit anong gagawin pagkatapos i-print. Ilista lahat ng kailangan mo.',
+          )}
         />
 
-        <TextField label="Delivery city" value={deliveryCity} onChange={setDeliveryCity} placeholder="e.g. Pasig City" required />
+        <TextField
+          label={say('Delivery city', 'Delivery city')}
+          value={deliveryCity}
+          onChange={setDeliveryCity}
+          placeholder={say('e.g. Pasig City', 'hal. Pasig City')}
+          required
+        />
 
         <TextField
-          label="Your budget (optional)"
+          label={say('Your budget (optional)', 'Budget mo (opsyonal)')}
           type="number"
           inputMode="numeric"
           value={budget}
           onChange={setBudget}
-          placeholder="e.g. 5000"
-          hint="In pesos. Printing partners see it and quote what fits, or suggest the closest option."
+          placeholder={say('e.g. 5000', 'hal. 5000')}
+          hint={say(
+            'In pesos. Printing partners see it and quote what fits, or suggest the closest option.',
+            'Sa piso. Makikita ito ng printing partners at magko-quote sila ng swak, o magmumungkahi ng pinakamalapit na option.',
+          )}
         />
 
         <TextAreaField
-          label={`Notes ${isSample || isExpert ? '(helpful)' : '(optional)'}`}
+          label={
+            isSample || isExpert ? say('Notes (helpful)', 'Notes (makakatulong)') : say('Notes (optional)', 'Notes (opsyonal)')
+          }
           rows={2}
           value={notes}
           onChange={setNotes}
-          placeholder="Anything else — delivery instructions, a past order to match, who to contact."
+          placeholder={say(
+            'Anything else — delivery instructions, a past order to match, who to contact.',
+            'Iba pa — delivery instructions, dating order na gagayahin, sino ang kokontakin.',
+          )}
         />
 
-        <Field label="Artwork or reference file (optional)" error={fileError}>
+        <Field label={say('Artwork or reference file (optional)', 'Artwork o reference file (opsyonal)')} error={fileError ? sayMsg(fileError) : fileError}>
           {file ? (
             <div className="space-y-3">
               <FileRow name={file.name} size={file.size} onRemove={() => onFileChange(null)} />
@@ -869,8 +984,8 @@ function DetailsStep({
             <Dropzone
               accept=".pdf,.jpg,.jpeg,.png,.ai,.zip"
               onFiles={(list) => onFileChange(list?.[0] ?? null)}
-              title="Add your artwork"
-              hint="PDF, JPG, PNG, AI or ZIP · up to 25MB"
+              title={say('Add your artwork', 'Idagdag ang artwork mo')}
+              hint={say('PDF, JPG, PNG, AI or ZIP · up to 25MB', 'PDF, JPG, PNG, AI o ZIP · hanggang 25MB')}
             />
           )}
         </Field>
@@ -891,16 +1006,19 @@ function DetailsStep({
               <Palette className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-bold text-ink-950">Don&apos;t have artwork yet?</span>
+              <span className="block font-bold text-ink-950">{say("Don't have artwork yet?", 'Wala ka pang artwork?')}</span>
               <span className="block text-sm text-ink-600">
-                Commission a vetted designer — the finished file flows straight into a print project.
+                {say(
+                  'Commission a vetted designer — the finished file flows straight into a print project.',
+                  'Kumuha ng vetted na designer — diretso sa print project ang tapos na file.',
+                )}
               </span>
             </span>
             <ArrowRight className="h-5 w-5 shrink-0 text-magenta-600 transition-transform group-hover:translate-x-1" />
           </button>
         )}
 
-        <FormError>{error}</FormError>
+        <FormError>{error ? sayMsg(error) : error}</FormError>
       </div>
     </div>
   );
@@ -908,6 +1026,9 @@ function DetailsStep({
 
 function DoneStep({ category, onRestart, onClose }: { category: CatalogCategory | null; onRestart: () => void; onClose: () => void }) {
   const navigate = useNavigate();
+  const say = useSay();
+  const voice = useVoice();
+  const catName = category ? catalogText(category, 'name', voice).toLowerCase() : undefined;
   const confetti = ['bg-cyan-400', 'bg-magenta-500', 'bg-sun-400', 'bg-grape-500', 'bg-leaf-400', 'bg-ink-950'];
   return (
     <div className="relative animate-fade-up overflow-hidden px-1 py-10 text-center">
@@ -926,26 +1047,35 @@ function DoneStep({ category, onRestart, onClose }: { category: CatalogCategory 
           <Check className="h-11 w-11" strokeWidth={3} />
         </span>
       </span>
-      <h3 className="mt-7 text-4xl text-ink-950">Your project is on its way!</h3>
+      <h3 className="mt-7 text-4xl text-ink-950">{say('Your project is on its way!', 'Papunta na ang project mo!')}</h3>
       <p className="mx-auto mt-3 max-w-md text-ink-600">
-        We&apos;re matching your <b className="text-ink-900">{category?.name.toLowerCase()}</b> project to verified printing partners.
-        You&apos;ll see quotations appear in your dashboard as they come in.
+        {voice === 'taglish' ? (
+          <>
+            Hinahanapan na namin ng verified printing partners ang <b className="text-ink-900">{catName}</b> project mo. Lalabas sa
+            dashboard mo ang mga quotation habang dumarating.
+          </>
+        ) : (
+          <>
+            We&apos;re matching your <b className="text-ink-900">{catName}</b> project to verified printing partners. You&apos;ll see
+            quotations appear in your dashboard as they come in.
+          </>
+        )}
       </p>
       <ul className="mx-auto mt-7 max-w-sm space-y-3 rounded-3xl bg-ink-50 p-5 text-left">
         {[
-          'Matched to verified Philippine manufacturing partners',
-          'Compare quotations side by side — no automatic winner',
-          'Track production from confirmed to delivered',
-        ].map((t) => (
+          { t: 'Matched to verified Philippine manufacturing partners', tl: 'Itinutugma sa verified na Philippine manufacturing partners' },
+          { t: 'Compare quotations side by side — no automatic winner', tl: 'Ikumpara ang quotations nang magkatabi — walang automatic na panalo' },
+          { t: 'Track production from confirmed to delivered', tl: 'I-track ang production mula confirmed hanggang delivered' },
+        ].map(({ t, tl }) => (
           <li key={t} className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-leaf-600" />
-            <span className="font-medium text-ink-800">{t}</span>
+            <span className="font-medium text-ink-800">{say(t, tl)}</span>
           </li>
         ))}
       </ul>
       <div className="mt-8 flex flex-col justify-center gap-2.5 sm:flex-row">
         <Button variant="secondary" size="lg" onClick={onRestart} icon={<RotateCcw className="h-5 w-5" />}>
-          Start another project
+          {say('Start another project', 'Mag-start ng isa pang project')}
         </Button>
         <Button
           size="lg"
@@ -955,7 +1085,7 @@ function DoneStep({ category, onRestart, onClose }: { category: CatalogCategory 
           }}
           iconRight={<ArrowRight className="h-5 w-5" />}
         >
-          View my projects
+          {say('View my projects', 'Tingnan ang projects ko')}
         </Button>
       </div>
     </div>
@@ -963,6 +1093,7 @@ function DoneStep({ category, onRestart, onClose }: { category: CatalogCategory 
 }
 
 function UnsureToggle({ unsure, onToggle }: { unsure: boolean; onToggle: () => void }) {
+  const say = useSay();
   return (
     <button
       type="button"
@@ -973,15 +1104,16 @@ function UnsureToggle({ unsure, onToggle }: { unsure: boolean; onToggle: () => v
       }`}
     >
       {unsure ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Lightbulb className="h-3.5 w-3.5" />}
-      {unsure ? 'Not sure' : "I'm not sure"}
+      {unsure ? say('Not sure', 'Hindi sigurado') : say("I'm not sure", 'Hindi ako sigurado')}
     </button>
   );
 }
 
 function RecommendNote() {
+  const say = useSay();
   return (
     <div className="flex items-center gap-2.5 rounded-2xl bg-sun-100 px-4 py-3 font-medium text-sun-900">
-      <Lightbulb className="h-5 w-5 shrink-0" /> We will recommend this for you
+      <Lightbulb className="h-5 w-5 shrink-0" /> {say('We will recommend this for you', 'Kami na ang magrerekomenda nito para sa iyo')}
     </div>
   );
 }
@@ -1052,9 +1184,18 @@ function DimensionsField({
   // edited; the stored value still updates on every keystroke, and the draft
   // is let go once the box loses focus or the unit switches.
   const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const say = useSay();
+  const voice = useVoice();
 
   if (!shape) {
-    return <UnsureField label="Size or dimensions" value={value} onChange={onChange} placeholder="e.g. 8 x 8 x 5 in" />;
+    return (
+      <UnsureField
+        label={say('Size or dimensions', 'Size o sukat')}
+        value={value}
+        onChange={onChange}
+        placeholder={say('e.g. 8 x 8 x 5 in', 'hal. 8 x 8 x 5 in')}
+      />
+    );
   }
 
   const axes = DIMENSION_AXES[shape];
@@ -1067,6 +1208,8 @@ function DimensionsField({
   const shown = columnFromInches(inches, entryUnit);
   const echoUnit: DimensionUnit = entryUnit === 'in' ? 'cm' : 'in';
   const echo = describeInUnit(inches, echoUnit);
+  // Display only: the English axis names (and their initials) are what get stored.
+  const axisLabel = (axis: string) => tlLabel(DIMENSION_AXIS_TL, axis, voice);
 
   const update = (index: number, next: string) => {
     const typed = sanitizeDimensionInput(next);
@@ -1083,14 +1226,14 @@ function DimensionsField({
     });
 
   return (
-    <Field label="Size or dimensions" action={<UnsureToggle unsure={unsure} onToggle={() => onChange(unsure ? '' : UNSURE)} />}>
+    <Field label={say('Size or dimensions', 'Size o sukat')} action={<UnsureToggle unsure={unsure} onToggle={() => onChange(unsure ? '' : UNSURE)} />}>
       {unsure ? (
         <RecommendNote />
       ) : freeform ? (
         <div className="space-y-2">
-          <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Size or dimensions" className="control" />
+          <input type="text" value={value} onChange={(e) => onChange(e.target.value)} aria-label={say('Size or dimensions', 'Size o sukat')} className="control" />
           <button type="button" onClick={() => onChange('')} className="text-sm font-bold text-magenta-700 hover:underline">
-            Enter as {axes.join(' × ')} instead
+            {say(`Enter as ${axes.join(' × ')} instead`, `Ilagay bilang ${axes.map(axisLabel).join(' × ')}`)}
           </button>
         </div>
       ) : (
@@ -1098,7 +1241,7 @@ function DimensionsField({
           <div className="flex items-end gap-2">
             {axes.map((axis, i) => (
               <div key={axis} className="min-w-0 flex-1">
-                <span className="mb-1 block text-center text-[0.68rem] font-extrabold uppercase tracking-wider text-ink-400">{axis}</span>
+                <span className="mb-1 block text-center text-[0.68rem] font-extrabold uppercase tracking-wider text-ink-400">{axisLabel(axis)}</span>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -1106,14 +1249,14 @@ function DimensionsField({
                   onChange={(e) => update(i, e.target.value)}
                   onBlur={() => settle(i)}
                   placeholder={DIMENSION_PLACEHOLDERS[shape][i]}
-                  aria-label={`${axis} in ${entryUnit}`}
+                  aria-label={say(`${axis} in ${entryUnit}`, `${axisLabel(axis)} sa ${entryUnit}`)}
                   className="control px-2 text-center font-display text-xl font-bold placeholder:font-sans placeholder:text-base placeholder:font-normal"
                 />
               </div>
             ))}
           </div>
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-full bg-ink-100 p-1" role="group" aria-label="Unit you are measuring in">
+            <div className="inline-flex rounded-full bg-ink-100 p-1" role="group" aria-label={say('Unit you are measuring in', 'Unit na gamit mo sa pagsukat')}>
               {DIMENSION_UNITS.map((u) => (
                 <button
                   key={u}
@@ -1133,7 +1276,11 @@ function DimensionsField({
             </div>
             {echo && (
               <p className="text-xs font-medium text-ink-500">
-                ≈ {echo} · partners receive this as {axes.map((a) => a[0]).join('×')} in inches
+                ≈ {echo} ·{' '}
+                {say(
+                  `partners receive this as ${axes.map((a) => a[0]).join('×')} in inches`,
+                  `matatanggap ito ng partners bilang ${axes.map((a) => a[0]).join('×')} sa inches`,
+                )}
               </p>
             )}
           </div>

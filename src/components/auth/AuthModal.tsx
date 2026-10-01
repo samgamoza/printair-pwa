@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { emailExists, signIn, requestPasswordReset } from '@/lib/api/auth';
 import { isValidEmail } from '@/lib/validation';
 import { EmailStep, PasswordStep, ResetRequestStep, ResetSentStep } from './steps';
+import { useSay } from '@/delight/prefs';
 
 /**
  * The sign-in sheet. It no longer creates accounts.
@@ -28,6 +29,7 @@ export function AuthModal() {
   const { authModal, authStayPut, closeAuthModal, refreshProfile } = useAuth();
   const skin = useFlowSkin();
   const navigate = useNavigate();
+  const say = useSay();
   const open = authModal !== 'closed';
 
   const [step, setStep] = useState<Step>('email');
@@ -91,14 +93,14 @@ export function AuthModal() {
   async function handleEmailContinue() {
     setError(null);
     if (!isValidEmail(email)) {
-      setError('Enter a valid email address.');
+      setError(say('Enter a valid email address.', 'Maglagay ng valid na email address.'));
       return;
     }
     setSubmitting(true);
     try {
       setStep((await emailExists(email)) ? 'password' : 'no-account');
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(say('Something went wrong. Please try again.', 'May nagkaproblema. Subukan ulit.'));
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +109,7 @@ export function AuthModal() {
   async function handlePasswordSubmit() {
     setError(null);
     if (!password) {
-      setError('Enter your password.');
+      setError(say('Enter your password.', 'Ilagay ang password mo.'));
       return;
     }
     setSubmitting(true);
@@ -117,7 +119,7 @@ export function AuthModal() {
       const role = (user?.user_metadata?.role as string) ?? 'customer';
       redirectAfterAuth(role as 'customer' | 'partner' | 'designer' | 'admin');
     } catch {
-      setError('That email and password don’t match. Try again, or reset your password.');
+      setError(say('That email and password don’t match. Try again, or reset your password.', 'Hindi tugma ang email at password. Subukan ulit, o i-reset ang password mo.'));
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +128,7 @@ export function AuthModal() {
   async function handleSendReset() {
     setError(null);
     if (!isValidEmail(email)) {
-      setError('Enter a valid email address.');
+      setError(say('Enter a valid email address.', 'Maglagay ng valid na email address.'));
       return;
     }
     setSubmitting(true);
@@ -135,7 +137,7 @@ export function AuthModal() {
       setResetSentTo(email);
       setStep('reset-sent');
     } catch {
-      setError('Something went wrong sending the reset link. Please try again.');
+      setError(say('Something went wrong sending the reset link. Please try again.', 'May nagkaproblema sa pagpapadala ng reset link. Subukan ulit.'));
     } finally {
       setSubmitting(false);
     }
@@ -205,22 +207,25 @@ export function AuthModal() {
 }
 
 function NoAccountStep({ email, onSignUp, onDifferent }: { email: string; onSignUp: () => void; onDifferent: () => void }) {
+  const say = useSay();
   return (
     <div className="animate-fade-up text-center">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-paper-200 text-ink-900">
         <UserPlus className="h-7 w-7" />
       </span>
       <h2 id="auth-title" className="mt-6 text-3xl text-ink-950">
-        No account yet
+        {say('No account yet', 'Wala ka pang account')}
       </h2>
       <p className="mt-3 text-ink-600">
-        Nothing is registered to <b className="break-all font-bold text-ink-900">{email}</b>. Signing up takes about a minute.
+        {say('Nothing is registered to', 'Walang account na naka-register sa')}{' '}
+        <b className="break-all font-bold text-ink-900">{email}</b>.{' '}
+        {say('Signing up takes about a minute.', 'Mga isang minuto lang ang pag-sign up.')}
       </p>
       <Button variant="primary" size="lg" fullWidth className="mt-7" onClick={onSignUp}>
-        Sign up with this email
+        {say('Sign up with this email', 'Mag-sign up gamit ang email na ito')}
       </Button>
       <Button variant="secondary" size="lg" fullWidth className="mt-3" onClick={onDifferent}>
-        Try a different email
+        {say('Try a different email', 'Ibang email na lang')}
       </Button>
     </div>
   );

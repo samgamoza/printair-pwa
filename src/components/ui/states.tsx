@@ -11,7 +11,7 @@ export function PageLoader({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-20 text-ink-500" role="status">
       <Pip mood="carry" className="h-24 w-24" />
-      <InkLoader className="[&>span]:h-2.5 [&>span]:w-2.5" label={label ?? 'Loading'} />
+      <InkLoader className="[&>span]:h-2.5 [&>span]:w-2.5" label={label ?? say('Loading', 'Sandali lang')} />
       <p className="text-sm font-medium">{label ?? say('Loading…', 'Sandali ha, on the way…')}</p>
     </div>
   );
@@ -71,21 +71,24 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ title = "That didn't load", message, onRetry }: { title?: string; message?: string | null; onRetry?: () => void }) {
+export function ErrorState({ title, message, onRetry }: { title?: string; message?: string | null; onRetry?: () => void }) {
+  const say = useSay();
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   return (
     <div className="rounded-4xl bg-danger-50 px-6 py-10 text-center ring-1 ring-danger-100">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-danger-600">
         {offline ? <WifiOff className="h-7 w-7" /> : <AlertTriangle className="h-7 w-7" />}
       </span>
-      <h3 className="mt-4 text-xl text-ink-950">{offline ? "You're offline" : title}</h3>
+      <h3 className="mt-4 text-xl text-ink-950">{offline ? say("You're offline", 'Offline ka') : title ?? say("That didn't load", 'Hindi nag-load')}</h3>
       <p className="mx-auto mt-2 max-w-sm text-ink-600">
-        {offline ? 'Reconnect and try again — your work here is safe.' : message || 'Something went wrong on our side. Please try again.'}
+        {offline
+          ? say('Reconnect and try again — your work here is safe.', 'Mag-reconnect at subukan ulit — safe ang ginawa mo dito.')
+          : message || say('Something went wrong on our side. Please try again.', 'May nagkaproblema sa side namin. Subukan ulit.')}
       </p>
       {onRetry && (
         <div className="mt-5">
           <Button variant="secondary" onClick={onRetry}>
-            Try again
+            {say('Try again', 'Subukan ulit')}
           </Button>
         </div>
       )}

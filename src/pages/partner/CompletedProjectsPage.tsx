@@ -7,13 +7,12 @@ import { formatDate } from '@/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import { getPartnerOrders, getOrderEvents, type PartnerOrder } from '@/lib/api/orders';
 import { getReviewByOrder, type ReviewRow } from '@/lib/api/reviews';
-import { CATEGORIES } from '@/data/catalog';
-
-function categoryName(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.name ?? id;
-}
+import { categoryNameFor } from '@/data/catalog';
+import { useSay, useVoice } from '@/delight/prefs';
 
 export default function CompletedProjectsPage() {
+  const say = useSay();
+  const voice = useVoice();
   const { partnerProfile } = useAuth();
   const [orders, setOrders] = useState<PartnerOrder[]>([]);
   const [reviews, setReviews] = useState<Record<string, ReviewRow | null>>({});
@@ -42,7 +41,12 @@ export default function CompletedProjectsPage() {
     })();
   }, [partnerProfile]);
 
-  const header = <PageHeader title="Completed Projects" subtitle="Delivered work and the reviews they earned." />;
+  const header = (
+    <PageHeader
+      title={say('Completed Projects', 'Mga natapos na project')}
+      subtitle={say('Delivered work and the reviews they earned.', 'Mga na-deliver na trabaho at ang mga review na nakuha nila.')}
+    />
+  );
 
   if (loading) {
     return (
@@ -58,7 +62,7 @@ export default function CompletedProjectsPage() {
       {header}
 
       {orders.length === 0 ? (
-        <EmptyState pip icon={PackageCheck} tone="cyan" title="Nothing delivered yet." />
+        <EmptyState pip icon={PackageCheck} tone="cyan" title={say('Nothing delivered yet.', 'Wala pang na-deliver.')} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {orders.map((o) => {
@@ -67,10 +71,10 @@ export default function CompletedProjectsPage() {
               <Card key={o.id}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="slug text-ink-500">{categoryName(o.project.category)}</p>
+                    <p className="slug text-ink-500">{categoryNameFor(o.project.category, voice)}</p>
                     <h2 className="mt-1.5 text-xl text-ink-950">{o.project.title}</h2>
                   </div>
-                  {deliveredAt[o.id] && <Badge tone="leaf">Delivered {formatDate(deliveredAt[o.id], true)}</Badge>}
+                  {deliveredAt[o.id] && <Badge tone="leaf">{say(`Delivered ${formatDate(deliveredAt[o.id], true)}`, `Na-deliver ${formatDate(deliveredAt[o.id], true)}`)}</Badge>}
                 </div>
                 {review ? (
                   <div className="mt-4 rounded-2xl bg-sun-50 px-4 py-3.5">
@@ -78,7 +82,7 @@ export default function CompletedProjectsPage() {
                     {review.comment && <p className="mt-2 text-ink-800">{review.comment}</p>}
                   </div>
                 ) : (
-                  <p className="mt-4 rounded-2xl bg-ink-50 px-4 py-3 text-sm font-medium text-ink-500">No review left yet.</p>
+                  <p className="mt-4 rounded-2xl bg-ink-50 px-4 py-3 text-sm font-medium text-ink-500">{say('No review left yet.', 'Wala pang review.')}</p>
                 )}
               </Card>
             );

@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode, type HTMLInputTypeAttribute } from 'react';
 import { Eye, EyeOff, type LucideIcon } from 'lucide-react';
+import { useSay } from '@/delight/prefs';
 
 function Label({ htmlFor, children, required }: { htmlFor?: string; children: ReactNode; required?: boolean }) {
   return (
@@ -83,6 +84,7 @@ export function TextField({ label, value, onChange, hint, error, required, icon:
   // the kit rather than being remembered per form.
   const isPassword = type === 'password';
   const [revealed, setRevealed] = useState(false);
+  const say = useSay();
   return (
     <Field label={label} hint={hint} error={error} required={required} htmlFor={id} className={className}>
       <div className="relative">
@@ -101,7 +103,7 @@ export function TextField({ label, value, onChange, hint, error, required, icon:
           <button
             type="button"
             onClick={() => setRevealed((r) => !r)}
-            aria-label={revealed ? 'Hide password' : 'Show password'}
+            aria-label={revealed ? say('Hide password', 'Itago ang password') : say('Show password', 'Ipakita ang password')}
             aria-pressed={revealed}
             // 44px square: the touch-target floor from the design system.
             className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-400 transition hover:text-ink-900 focus-visible:text-ink-900"

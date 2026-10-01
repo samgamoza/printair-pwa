@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 /**
  * Small per-device preferences for the playful side of the app: which voice it speaks in, whether it
@@ -74,7 +74,8 @@ export function applyLang() {
  */
 export function useSay(): (en: string, taglish: string) => string {
   const { voice } = usePrefs();
-  return (en, taglish) => (voice === 'taglish' ? taglish : en);
+  // Stable until the language changes, so it is safe in hook dependency lists.
+  return useCallback((en: string, taglish: string) => (voice === 'taglish' ? taglish : en), [voice]);
 }
 
 export function useVoice(): Voice {

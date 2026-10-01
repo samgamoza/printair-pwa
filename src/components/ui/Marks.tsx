@@ -25,6 +25,7 @@
  *
  * The ornaments further down are drawn in code so they stay crisp at any size.
  */
+import { useSay } from '@/delight/prefs';
 import logoMark from '@/assets/brand/logo-mark.png';
 import lockupOnLight from '@/assets/brand/lockup.png';
 import lockupOnDark from '@/assets/brand/lockup-light.png';
@@ -122,7 +123,7 @@ export function Halftone({ className = '' }: { className?: string }) {
 /** Loading indicator: the four inks laying down one after another. */
 export function InkLoader({
   className = '',
-  label = 'Loading',
+  label,
   tone = 'process',
 }: {
   className?: string;
@@ -130,12 +131,13 @@ export function InkLoader({
   /** `current` paints all four dots in the surrounding text colour, for use inside buttons. */
   tone?: 'process' | 'current';
 }) {
+  const say = useSay();
   const dots =
     tone === 'current'
       ? ['bg-current', 'bg-current opacity-90', 'bg-current opacity-80', 'bg-current opacity-70']
       : ['bg-cyan-400', 'bg-magenta-500', 'bg-sun-400', 'bg-ink-900'];
   return (
-    <span role="status" aria-label={label} className={`inline-flex items-center gap-1.5 ${className}`}>
+    <span role="status" aria-label={label ?? say('Loading', 'Sandali lang')} className={`inline-flex items-center gap-1.5 ${className}`}>
       {dots.map((c, i) => (
         <span key={i} className={`h-2.5 w-2.5 animate-ink rounded-full ${c}`} style={{ animationDelay: `${i * 0.14}s` }} />
       ))}

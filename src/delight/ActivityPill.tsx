@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ago, describe, getActivity, type ActivityEvent } from './activity';
 import { Pip } from './Mascot';
+import { useSay } from './prefs';
 
 /**
  * One small, silent line about something real that just happened on PrintAir, then it goes away.
@@ -22,6 +23,7 @@ export function ActivityPill({ inShell = false }: { inShell?: boolean }) {
   const [event, setEvent] = useState<ActivityEvent | null>(null);
   const [shown, setShown] = useState(false);
   const closed = useRef(false);
+  const say = useSay();
 
   useEffect(() => {
     try {
@@ -78,13 +80,13 @@ export function ActivityPill({ inShell = false }: { inShell?: boolean }) {
       <div className={`flex max-w-sm items-center gap-2.5 rounded-full bg-white py-1.5 pl-2 pr-1.5 shadow-lift ring-1 ring-ink-900/10 ${shown ? 'pointer-events-auto' : ''}`}>
         <Pip mood="fly" className="h-9 w-9 shrink-0" />
         <p className="min-w-0 text-sm leading-snug text-ink-900">
-          <span className="font-bold">{describe(event)}</span> <span className="whitespace-nowrap text-ink-500">· {ago(event.at)}</span>
+          <span className="font-bold">{describe(event, say)}</span> <span className="whitespace-nowrap text-ink-500">· {ago(event.at, Date.now(), say)}</span>
         </p>
         <button
           type="button"
           onClick={close}
           tabIndex={shown ? 0 : -1}
-          aria-label="Hide activity updates"
+          aria-label={say('Hide activity updates', 'Itago ang activity updates')}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-500 hover:bg-ink-100"
         >
           <X className="h-4 w-4" />

@@ -7,6 +7,7 @@ import { PageLoader } from '@/components/ui/states';
 import { useAuth } from '@/contexts/AuthContext';
 import { getDesignerOpportunities, getMyPortfolio } from '@/lib/api/designer';
 import { DESIGN_SPECIALTIES } from '@/data/catalog';
+import { useSay } from '@/delight/prefs';
 
 /**
  * Two genuinely different pages behind one route, because a designer awaiting
@@ -18,6 +19,7 @@ import { DESIGN_SPECIALTIES } from '@/data/catalog';
  */
 export default function DesignerHomePage() {
   const { designerProfile } = useAuth();
+  const say = useSay();
   const [loading, setLoading] = useState(true);
   const [newOpps, setNewOpps] = useState(0);
   const [totalOpps, setTotalOpps] = useState(0);
@@ -39,7 +41,7 @@ export default function DesignerHomePage() {
     })();
   }, [designerProfile, approved]);
 
-  if (loading) return <PageLoader label="Loading your workspace…" />;
+  if (loading) return <PageLoader label={say('Loading your workspace…', 'Nilo-load ang workspace mo…')} />;
 
   if (!approved) {
     return <PendingReview portfolioCount={portfolioCount} status={designerProfile?.status} />;
@@ -48,8 +50,14 @@ export default function DesignerHomePage() {
   return (
     <>
       <PageHeader
-        title={`Welcome back, ${designerProfile?.display_name?.split(' ')[0] ?? 'designer'}`}
-        subtitle="Design work matched to your specialties appears on your job board."
+        title={say(
+          `Welcome back, ${designerProfile?.display_name?.split(' ')[0] ?? 'designer'}`,
+          `Welcome back, ${designerProfile?.display_name?.split(' ')[0] ?? 'designer'}`,
+        )}
+        subtitle={say(
+          'Design work matched to your specialties appears on your job board.',
+          'Lalabas sa job board mo ang design work na tugma sa specialties mo.',
+        )}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -62,15 +70,15 @@ export default function DesignerHomePage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-950">
               <Inbox className="h-6 w-6" />
             </span>
-            <span className="slug text-ink-900">Job board</span>
+            <span className="slug text-ink-900">{say('Job board', 'Job board')}</span>
           </span>
           <p className="relative mt-6 font-display text-5xl font-extrabold text-ink-950">{newOpps}</p>
           <p className="relative mt-1 font-medium text-ink-800">
-            {newOpps === 1 ? 'new request' : 'new requests'}
-            {totalOpps > newOpps && ` · ${totalOpps} total`}
+            {newOpps === 1 ? say('new request', 'bagong request') : say('new requests', 'bagong requests')}
+            {totalOpps > newOpps && say(` · ${totalOpps} total`, ` · ${totalOpps} lahat`)}
           </p>
           <span className="relative mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-5 text-[0.95rem] font-bold text-white">
-            Open job board <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            {say('Open job board', 'Buksan ang job board')} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </span>
         </Link>
 
@@ -83,12 +91,12 @@ export default function DesignerHomePage() {
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-950">
               <ImagePlus className="h-6 w-6" />
             </span>
-            <span className="slug text-ink-900">Portfolio</span>
+            <span className="slug text-ink-900">{say('Portfolio', 'Portfolio')}</span>
           </span>
           <p className="relative mt-6 font-display text-5xl font-extrabold text-ink-950">{portfolioCount}</p>
-          <p className="relative mt-1 font-medium text-ink-800">{portfolioCount === 1 ? 'sample' : 'samples'} on your public profile</p>
+          <p className="relative mt-1 font-medium text-ink-800">{portfolioCount === 1 ? say('sample on your public profile', 'sample sa public profile mo') : say('samples on your public profile', 'samples sa public profile mo')}</p>
           <span className="relative mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-5 text-[0.95rem] font-bold text-white">
-            Manage profile <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            {say('Manage profile', 'I-manage ang profile')} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </span>
         </Link>
       </div>
@@ -97,6 +105,7 @@ export default function DesignerHomePage() {
 }
 
 function PendingReview({ portfolioCount, status }: { portfolioCount: number; status?: string }) {
+  const say = useSay();
   const rejected = status === 'rejected' || status === 'suspended';
 
   return (
@@ -110,33 +119,47 @@ function PendingReview({ portfolioCount, status }: { portfolioCount: number; sta
           {rejected ? <XCircle className="h-8 w-8" strokeWidth={1.75} /> : <Clock className="h-8 w-8 text-grape-600" strokeWidth={1.75} />}
         </span>
         <h1 className="relative mt-5 text-balance text-3xl text-ink-950 sm:text-4xl">
-          {rejected ? 'Your application is closed' : 'Your application is with our reviewers'}
+          {rejected
+            ? say('Your application is closed', 'Sarado na ang application mo')
+            : say('Your application is with our reviewers', 'Nasa reviewers na namin ang application mo')}
         </h1>
         <p className="relative mx-auto mt-3 max-w-md text-ink-700">
           {rejected
-            ? 'See the note at the top of the page. If you think it was decided in error, contact PrintAir support.'
-            : 'Every PrintAir designer is reviewed by a person before receiving work — that is what lets us tell customers each one was vetted for print-ready output. We will email you as soon as it is decided.'}
+            ? say(
+                'See the note at the top of the page. If you think it was decided in error, contact PrintAir support.',
+                'Tingnan ang note sa taas ng page. Kung sa tingin mo may mali sa desisyon, kontakin ang PrintAir support.',
+              )
+            : say(
+                'Every PrintAir designer is reviewed by a person before receiving work — that is what lets us tell customers each one was vetted for print-ready output. We will email you as soon as it is decided.',
+                'Bawat PrintAir designer ay nire-review ng isang tao bago makatanggap ng work — kaya masasabi namin sa customers na na-check ang bawat isa para sa print-ready na output. Ie-email ka namin agad kapag may desisyon na.',
+              )}
         </p>
       </div>
 
       {!rejected && (
         <>
-          <p className="slug mt-8 text-ink-500">While you wait</p>
+          <p className="slug mt-8 text-ink-500">{say('While you wait', 'Habang naghihintay')}</p>
           <div className="mt-3 space-y-3">
             <ChecklistRow
               done={portfolioCount >= 3}
               label={
                 portfolioCount >= 3
-                  ? `${portfolioCount} portfolio samples added`
-                  : `Add at least 3 portfolio samples (${portfolioCount} so far)`
+                  ? say(`${portfolioCount} portfolio samples added`, `${portfolioCount} portfolio samples na ang na-add`)
+                  : say(`Add at least 3 portfolio samples (${portfolioCount} so far)`, `Mag-add ng kahit 3 portfolio samples (${portfolioCount} pa lang)`)
               }
-              detail="Reviewers judge print-readiness from your work — bleed, resolution, and file format. This is the single thing most likely to decide your application."
+              detail={say(
+                'Reviewers judge print-readiness from your work — bleed, resolution, and file format. This is the single thing most likely to decide your application.',
+                'Sa work mo tinitingnan ng reviewers kung print-ready ka — bleed, resolution at file format. Ito ang pinakamalaking factor sa application mo.',
+              )}
               to="/designer/profile"
             />
             <ChecklistRow
               done={false}
-              label="Fill in your rates and turnaround"
-              detail="Optional, but it means you can quote faster once work starts arriving."
+              label={say('Fill in your rates and turnaround', 'Ilagay ang rates at turnaround (tagal ng paggawa) mo')}
+              detail={say(
+                'Optional, but it means you can quote faster once work starts arriving.',
+                'Opsyonal, pero mas mabilis kang makakapag-quote kapag dumating na ang work.',
+              )}
               to="/designer/profile"
             />
           </div>
