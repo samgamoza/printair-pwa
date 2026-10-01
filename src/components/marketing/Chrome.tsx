@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CircleUserRound, Mail, MapPin } from 'lucide-react';
+import { ArrowRight, CircleUserRound, Mail, MapPin, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROLE_HOME } from '@/routes/roles';
 import { Logo, ColorBar } from '@/components/ui/Marks';
@@ -48,6 +48,9 @@ export function MarketingHeader() {
             <Link to="/designers" className={NAV_LINK}>
               Designers
             </Link>
+            <Link to="/#faq" className={`${NAV_LINK} hidden xl:block`}>
+              FAQ
+            </Link>
             <GetAppButton className="ml-2 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-display text-[0.9375rem] font-semibold tracking-[-0.01em] text-magenta-700 ring-1 ring-inset ring-magenta-300 transition-colors hover:bg-magenta-50 hover:ring-magenta-400" />
           </nav>
           {session && profile ? (
@@ -81,72 +84,125 @@ export function MarketingHeader() {
   );
 }
 
+/** One column of footer links. */
+function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <nav aria-label={title}>
+      <p className="slug text-white/60">{title}</p>
+      <ul className="mt-3">{children}</ul>
+    </nav>
+  );
+}
+
+const FOOT_LINK = 'flex min-h-10 items-center py-1.5 text-left font-medium text-white/65 transition-colors hover:text-white';
+
+/**
+ * Footer for the welcome pages: a "start" band, then customers / businesses /
+ * help / company columns, then payment, legal and copyright. Every link goes
+ * somewhere real; FAQ links open the matching question on the landing page.
+ */
 export function MarketingFooter() {
   const navigate = useNavigate();
-  const openJoinPartner = () => navigate('/signup?role=partner');
-  const link = 'block min-h-10 py-2 font-medium text-white/65 transition-colors hover:text-white';
+  const { session, profile, openSignIn } = useAuth();
+  const isCustomer = Boolean(session && profile?.role === 'customer');
+  const startProject = () => navigate(isCustomer ? '/dashboard?new=1' : '/#builder');
+  const trackOrder = () => (session && profile ? navigate(ROLE_HOME[profile.role] ?? '/dashboard') : openSignIn());
+
   return (
     <footer className="relative overflow-hidden bg-ink-950 text-white">
       <span className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 bg-halftone-lg bg-dots-lg text-white/[0.06]" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-5 pb-10 pt-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
+
+      {/* Start band */}
+      <div className="relative mx-auto max-w-6xl px-5 pt-14 sm:px-8">
+        <div className="flex flex-col gap-6 rounded-4xl bg-white/[0.06] p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-display text-2xl font-bold sm:text-3xl">Got something to print?</p>
+            <p className="mt-2 max-w-xl text-white/65">Describe it in a few taps. Philippine print shops quote — free, with no obligation to accept.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="accent" size="lg" onClick={startProject} iconRight={<ArrowRight className="h-5 w-5" />}>
+              Start a project
+            </Button>
+            <Link
+              to="/#faq"
+              className="inline-flex min-h-14 items-center rounded-full px-6 font-bold text-white ring-2 ring-inset ring-white/25 transition-colors hover:ring-white/60"
+            >
+              Read the FAQ
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Columns */}
+      <div className="relative mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-5 pb-10 pt-12 sm:gap-x-8 sm:px-8 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
+        <div className="col-span-2 lg:col-span-1">
           <Logo tone="light" />
           <p className="mt-4 max-w-sm text-white/60">
             PrintAir is your AI printing partner in the Philippines. We guide you from idea to professionally manufactured print
             products — no printing knowledge required.
           </p>
-        </div>
-        <div>
-          <p className="slug text-white/60">Explore</p>
-          <div className="mt-3">
-            <Link to="/partners" className={link}>
-              Printing partners
-            </Link>
-            <Link to="/designers" className={link}>
-              Designers
-            </Link>
-            <a href="/#how" className={link}>
-              How it works
-            </a>
-            <a href="/#builder" className={link}>
-              Project builder
-            </a>
-            <a href="/#inspiration" className={link}>
-              Inspiration
-            </a>
-            <GetAppButton className={`${link} flex items-center gap-2 text-left`} />
-          </div>
-        </div>
-        <div>
-          <p className="slug text-white/60">Work with us</p>
-          <div className="mt-3">
-            <button type="button" onClick={openJoinPartner} className={`${link} text-left`}>
-              Join as a Printing Partner
-            </button>
-            <Link to="/design" className={link}>
-              Apply as a designer
-            </Link>
-          </div>
-          <div className="mt-4 space-y-2 text-sm text-white/60">
-            <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-2 hover:text-white">
+          <div className="mt-5 space-y-2 text-sm text-white/60">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="flex min-h-9 items-center gap-2 hover:text-white">
               <Mail className="h-4 w-4 text-white/40" /> {CONTACT_EMAIL}
             </a>
             <p className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-white/40" /> Metro Manila, Philippines
             </p>
           </div>
+          <GetAppButton className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 font-bold text-ink-950 transition-colors hover:bg-ink-100" />
         </div>
+
+        <FooterColumn title="For customers">
+          <li><button type="button" onClick={startProject} className={FOOT_LINK}>Start a print project</button></li>
+          <li><Link to="/#how" className={FOOT_LINK}>How it works</Link></li>
+          <li><Link to="/#inspiration" className={FOOT_LINK}>Inspiration</Link></li>
+          <li><Link to="/partners" className={FOOT_LINK}>Find a printing partner</Link></li>
+          <li><Link to="/designers" className={FOOT_LINK}>Hire a designer</Link></li>
+          <li><button type="button" onClick={trackOrder} className={FOOT_LINK}>Track my order</button></li>
+        </FooterColumn>
+
+        <FooterColumn title="For businesses">
+          <li><Link to="/signup?role=partner" className={FOOT_LINK}>Join as a Printing Partner</Link></li>
+          <li><Link to="/design" className={FOOT_LINK}>Design on PrintAir</Link></li>
+          <li><Link to="/signup?role=designer" className={FOOT_LINK}>Apply as a designer</Link></li>
+          {!session && <li><button type="button" onClick={() => openSignIn()} className={FOOT_LINK}>Log in</button></li>}
+        </FooterColumn>
+
+        <FooterColumn title="Help">
+          <li><Link to="/#faq-how" className={FOOT_LINK}>How PrintAir works</Link></li>
+          <li><Link to="/#faq-cost" className={FOOT_LINK}>Pricing &amp; fees</Link></li>
+          <li><Link to="/#faq-time" className={FOOT_LINK}>Production times</Link></li>
+          <li><Link to="/#faq-pay" className={FOOT_LINK}>Payment methods</Link></li>
+          <li><Link to="/#faq-delay" className={FOOT_LINK}>Delayed orders</Link></li>
+          <li><Link to="/#faq" className={FOOT_LINK}>All questions</Link></li>
+        </FooterColumn>
+
+        <FooterColumn title="Company">
+          <li><Link to="/#faq-partners" className={FOOT_LINK}>How partners are vetted</Link></li>
+          <li><a href={`mailto:${CONTACT_EMAIL}`} className={FOOT_LINK}>Contact us</a></li>
+          <li><Link to="/privacy" className={FOOT_LINK}>Privacy Policy</Link></li>
+          <li><Link to="/terms" className={FOOT_LINK}>Terms of Service</Link></li>
+        </FooterColumn>
       </div>
-      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-4 border-t border-white/10 px-5 py-6 sm:px-8">
+
+      {/* Payments */}
+      <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-6 text-sm text-white/60">
+          <ShieldCheck className="h-4 w-4 text-leaf-300" />
+          <span>Platform fees paid securely through PayMongo</span>
+          {['GCash', 'Maya', 'Visa', 'Mastercard'].map((m) => (
+            <span key={m} className="rounded-full bg-white/[0.08] px-2.5 py-1 text-xs font-bold tracking-wide text-white/75">
+              {m}
+            </span>
+          ))}
+        </p>
+      </div>
+
+      {/* Bottom line */}
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-6 sm:px-8">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/60">
           <span>&copy; {new Date().getFullYear()} PrintAir. Your AI Printing Partner.</span>
           <span>Made in the Philippines</span>
-          <Link to="/privacy" className="underline-offset-4 hover:text-white hover:underline">
-            Privacy
-          </Link>
-          <Link to="/terms" className="underline-offset-4 hover:text-white hover:underline">
-            Terms
-          </Link>
         </p>
         <ColorBar size="h-2 w-5" />
       </div>

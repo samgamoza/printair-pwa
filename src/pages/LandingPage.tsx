@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useCallback, useEffect, useMemo } from 'react
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Clock, Cpu, MapPin, Package, Palette, Printer, ShieldCheck, TrendingUp, Users } from 'lucide-react';
 import { MarketingHeader, MarketingFooter } from '@/components/marketing/Chrome';
+import { Faq } from '@/components/marketing/Faq';
 import { Button } from '@/components/ui/Button';
 import { Rail } from '@/components/ui/Rail';
 import { FilterTabs } from '@/components/ui/bits';
@@ -456,6 +457,8 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+        {/* ---------- Questions ---------- */}
+        <Faq onStart={() => openBuilder()} />
       </main>
 
       <MarketingFooter />
