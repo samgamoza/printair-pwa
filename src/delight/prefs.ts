@@ -35,6 +35,7 @@ export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
     /* private mode: lasts until reload */
   }
   if (key === 'theme') applyTheme();
+  if (key === 'voice') applyLang();
   listeners.forEach((l) => l());
 }
 
@@ -54,14 +55,28 @@ export function applyTheme() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', read().theme === 'dark' ? '#14121f' : '#f6f5fa');
 }
 
+/** Keeps <html lang> in step with the voice, for screen readers and the browser's translate prompt. */
+export function applyLang() {
+  document.documentElement.lang = read().voice === 'taglish' ? 'fil' : 'en';
+}
+
 /**
- * The app's voice. English by default; Taglish is opt-in from the account menu.
+ * The app's language: English by default, Taglish from the EN / Taglish switch (header, side rail,
+ * account menu). Every screen except admin and the legal pages speaks both — see docs/TAGLISH.md.
  *
- * House rule: Taglish is for the friendly edges — loading, empty screens, celebrations, nudges.
- * Anything about money, errors, legal terms or an order's actual status stays in plain English in
- * both voices, so nothing important can be misread.
+ * Usage inside a component: `const say = useSay();` then `say('English', 'Taglish')`. The English
+ * argument is the exact original text (tests and the demo read it).
+ *
+ * House rules (2026-10-02, owner's call): Taglish is clear, everyday Manila Taglish — errors,
+ * statuses and payment explanations included. Peso amounts, dates and numbers are never reworded.
+ * Values sent to the backend (statuses, categories, option values) are never translated; only
+ * their labels are. Privacy and Terms stay English (legal documents).
  */
 export function useSay(): (en: string, taglish: string) => string {
   const { voice } = usePrefs();
   return (en, taglish) => (voice === 'taglish' ? taglish : en);
+}
+
+export function useVoice(): Voice {
+  return usePrefs().voice;
 }

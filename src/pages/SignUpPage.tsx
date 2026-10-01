@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/ui/LanguageToggle';
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Mail, MailCheck, ShoppingBag, Printer, Palette, UserCheck } from 'lucide-react';
@@ -262,6 +263,7 @@ export default function SignUpPage() {
       <span data-ornament className="pointer-events-none absolute -left-10 top-10 h-56 w-56 bg-halftone-lg bg-dots-lg text-cyan-300/50" aria-hidden="true" />
       <span data-ornament className="pointer-events-none absolute -right-10 bottom-10 h-56 w-56 bg-halftone-lg bg-dots-lg text-magenta-300/50" aria-hidden="true" />
 
+      <LanguageToggle className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6" />
       <Link to="/" className="relative" aria-label="PrintAir home">
         <Logo />
       </Link>

@@ -13,10 +13,11 @@ import '@fontsource-variable/unbounded';
 import './index.css';
 import './styles/classic.css';
 import { initLook } from './lib/look';
-import { applyTheme } from './delight/prefs';
+import { applyLang, applyTheme } from './delight/prefs';
 
 initLook();
 applyTheme();
+applyLang();
 
 /**
  * The app is imported dynamically so that, in demo mode, the pretend backend is in place before

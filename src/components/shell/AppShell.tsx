@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/ui/LanguageToggle';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
@@ -133,10 +134,11 @@ export function AppShell({
           ))}
         </nav>
 
+        <LanguageToggle tone="dark" className="relative mt-4 self-start" />
         <button
           type="button"
           onClick={() => setAccountOpen(true)}
-          className="relative mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3 text-left transition-colors hover:bg-white/[0.12]"
+          className="relative mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.07] p-3 text-left transition-colors hover:bg-white/[0.12]"
         >
           <Avatar name={name} className="h-10 w-10 text-sm" />
           <span className="min-w-0 flex-1">
@@ -152,9 +154,10 @@ export function AppShell({
       <header className="sticky top-0 z-30 border-b border-ink-900/5 bg-paper-200/85 backdrop-blur-xl lg:hidden">
         <div className="pt-safe">
           <div className="flex h-14 items-center justify-between px-5">
-            <Link to="/">
+            <Link to="/" className="mr-auto">
               <Logo size="h-10" />
             </Link>
+            <LanguageToggle className="mr-2" />
             <button type="button" onClick={() => setAccountOpen(true)} aria-label="Account" className="rounded-full active:scale-95">
               <Avatar name={name} className="h-9 w-9 text-xs" />
             </button>

@@ -223,7 +223,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
             <Row icon={LifeBuoy} label="Help" detail="How PrintAir works" onClick={() => go('/#how')} />
 
             <p className="px-3 pb-1 pt-4 text-xs font-extrabold uppercase tracking-wider text-ink-400">This device</p>
-            <Toggle icon={Languages} label="Taglish" detail="A friendlier voice on loading and empty screens" on={prefs.voice === 'taglish'} onChange={(on) => setPref('voice', on ? 'taglish' : 'en')} />
+            <Toggle icon={Languages} label="Taglish" detail="Show the whole app in Taglish" on={prefs.voice === 'taglish'} onChange={(on) => setPref('voice', on ? 'taglish' : 'en')} />
             <Toggle
               icon={Volume2}
               label="Sounds and vibration"

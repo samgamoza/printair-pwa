@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/ui/LanguageToggle';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CircleUserRound, Mail, MapPin, ShieldCheck } from 'lucide-react';
@@ -53,6 +54,7 @@ export function MarketingHeader() {
             </Link>
             <GetAppButton className="ml-2 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-display text-[0.9375rem] font-semibold tracking-[-0.01em] text-magenta-700 ring-1 ring-inset ring-magenta-300 transition-colors hover:bg-magenta-50 hover:ring-magenta-400" />
           </nav>
+          <LanguageToggle className="mr-1" />
           {session && profile ? (
             <>
               <Button size="sm" onClick={() => navigate(ROLE_HOME[profile.role] ?? '/dashboard')} className="hidden sm:inline-flex">

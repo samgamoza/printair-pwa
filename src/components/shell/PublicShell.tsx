@@ -1,3 +1,4 @@
+import { LanguageToggle } from '@/components/ui/LanguageToggle';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CircleUserRound } from 'lucide-react';
@@ -42,6 +43,7 @@ export function PublicShell({
             <Link to="/" className="mr-auto">
               <Logo size="h-10" />
             </Link>
+            <LanguageToggle />
             <button type="button" onClick={() => setAccountOpen(true)} aria-label="Account" className="rounded-full active:scale-95">
               {session && profile ? (
                 <Avatar name={profile.full_name} className="h-9 w-9 text-xs" />
