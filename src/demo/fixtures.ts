@@ -166,5 +166,6 @@ export const TABLES: Record<string, Row[]> = {
   ],
   designer_portfolio_items: [],
   designer_admin_review_queue: reviewQueue,
+  partner_admin_review_queue: [],
   print_categories: [],
 };

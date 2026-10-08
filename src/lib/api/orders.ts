@@ -5,8 +5,8 @@ export type OrderRow = Database['public']['Tables']['orders']['Row'];
 export type OrderStatusEventRow = Database['public']['Tables']['order_status_events']['Row'];
 export type OrderStatus = OrderRow['status'];
 
-export async function selectQuote(quoteId: string): Promise<OrderRow> {
-  const { data, error } = await supabase.rpc('select_quote', { p_quote_id: quoteId }).single();
+export async function selectQuote(quoteId: string, expectedTotal?: number | null): Promise<OrderRow> {
+  const { data, error } = await supabase.rpc('select_quote', { p_quote_id: quoteId, ...(expectedTotal != null ? { p_expected_total: expectedTotal } : {}) }).single();
   if (error) throw error;
   return data as OrderRow;
 }

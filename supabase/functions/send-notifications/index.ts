@@ -10,7 +10,7 @@
  * a shared secret instead, the same shape as the PayMongo webhook.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { CORS_HEADERS, jsonResponse } from '../_shared/cors.ts';
+import { jsonResponse } from '../_shared/cors.ts';
 import { sendEmail, ResendNotConfigured, ResendPermanentError } from '../_shared/resend.ts';
 import { render, type NotificationKind } from '../_shared/notification-templates.ts';
 
@@ -27,16 +27,31 @@ type NotificationRow = {
   attempts: number;
 };
 
+/** Constant-time comparison of the dispatch secret. */
+async function sameSecret(given: string, expected: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(given)),
+    crypto.subtle.digest('SHA-256', enc.encode(expected)),
+  ]);
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS });
+    return new Response('ok');
   }
 
   const expected = Deno.env.get('NOTIFY_DISPATCH_SECRET');
   if (!expected) {
-    return jsonResponse({ error: 'NOTIFY_DISPATCH_SECRET is not configured.' }, 500);
+    console.error('send-notifications: NOTIFY_DISPATCH_SECRET is not configured.');
+    return jsonResponse({ error: 'Not configured.' }, 500);
   }
-  if (req.headers.get('x-dispatch-secret') !== expected) {
+  if (!(await sameSecret(req.headers.get('x-dispatch-secret') ?? '', expected))) {
     return jsonResponse({ error: 'Unauthorized.' }, 401);
   }
 
@@ -61,13 +76,19 @@ Deno.serve(async (req) => {
   if (error) return jsonResponse({ error: error.message }, 500);
   if (!pending?.length) return jsonResponse({ claimed: 0, sent: 0, failed: 0 });
 
-  // Resolve recipients in one query rather than per row.
+  // Resolve recipients in one query rather than per row. The address comes
+  // from the sign-in account (auth), never from the editable profile row, so a
+  // changed profile cannot redirect mail (security P1).
   const ids = [...new Set(pending.map((n) => n.recipient_id))];
   const { data: profiles } = await supabase
     .from('profiles')
-    .select('id, email, full_name, status')
+    .select('id, full_name, status')
     .in('id', ids);
-  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const byId = new Map<string, { id: string; full_name: string | null; status: string; email: string | null }>();
+  for (const p of profiles ?? []) {
+    const { data: u } = await supabase.auth.admin.getUserById(p.id);
+    byId.set(p.id, { ...p, email: u?.user?.email ?? null });
+  }
 
   let sent = 0;
   let failed = 0;

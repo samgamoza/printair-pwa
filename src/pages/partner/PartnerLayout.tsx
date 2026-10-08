@@ -67,7 +67,9 @@ export default function PartnerLayout() {
       navItems={nav}
       roleLabel={say('Printing partner', 'Printing partner')}
       banner={
-        !complete ? (
+        partnerProfile && partnerProfile.status !== 'active' ? (
+          <PartnerStatusBanner status={partnerProfile.status} reason={partnerProfile.review_reason} />
+        ) : !complete ? (
           <div className="mx-auto max-w-5xl px-5 pt-4 sm:px-8">
             <Banner
               tone="warning"
@@ -94,5 +96,38 @@ export default function PartnerLayout() {
           <Outlet />
         </Suspense>
     </AppShell>
+  );
+}
+
+/**
+ * Security P1: a new printing partner waits for an admin's approval before any
+ * customer brief reaches them, exactly as designers do. Say so, rather than
+ * showing an empty opportunities list that reads as "nobody wants you".
+ */
+function PartnerStatusBanner({ status, reason }: { status: string; reason?: string | null }) {
+  const say = useSay();
+  if (status === 'pending_review') {
+    return (
+      <div className="mx-auto max-w-5xl px-5 pt-4 sm:px-8">
+        <Banner tone="warning">
+          {say(
+            'Your business is being reviewed. Completing your profile and services helps — project opportunities start arriving once you are approved.',
+            'Nire-review pa ang business mo. Makakatulong ang kumpletong profile at services — darating ang project opportunities kapag approved ka na.',
+          )}
+        </Banner>
+      </div>
+    );
+  }
+  const isRejected = status === 'rejected';
+  return (
+    <div className="mx-auto max-w-5xl px-5 pt-4 sm:px-8">
+      <Banner tone="danger">
+        {isRejected
+          ? say('Your application was not approved.', 'Hindi naaprubahan ang application mo.')
+          : say('Your partner account is suspended.', 'Naka-suspend ang partner account mo.')}
+        {reason ? ` ${reason}` : ''}{' '}
+        {say('Contact PrintAir support if you would like to discuss it.', 'Kontakin ang PrintAir support kung gusto mo itong pag-usapan.')}
+      </Banner>
+    </div>
   );
 }

@@ -14,7 +14,9 @@ import { useSayMsg } from '@/i18n/messages';
 export function ProposalForm({ proposal, onChanged }: { proposal: DesignProposalRow; onChanged: () => void }) {
   const say = useSay();
   const sayMsg = useSayMsg();
-  const editable = proposal.status === 'DRAFT' || proposal.status === 'SUBMITTED';
+  // Security P1: a submitted proposal is frozen; withdraw and resubmit to change it.
+  const editable = proposal.status === 'DRAFT';
+  const submitted = proposal.status === 'SUBMITTED';
   const [price, setPrice] = useState(proposal.price != null ? String(proposal.price) : '');
   const [downPaymentPct, setDownPaymentPct] = useState(proposal.down_payment_pct != null ? String(proposal.down_payment_pct) : '');
   const [turnaroundDays, setTurnaroundDays] = useState(proposal.turnaround_days != null ? String(proposal.turnaround_days) : '');
@@ -94,6 +96,33 @@ export function ProposalForm({ proposal, onChanged }: { proposal: DesignProposal
     } finally {
       setBusy(null);
     }
+  }
+
+  if (submitted) {
+    return (
+      <Card>
+        <CardTitle>{say('Your proposal is with the customer', 'Nasa customer na ang proposal mo')}</CardTitle>
+        <p className="mt-1.5 text-sm text-ink-600">
+          {say(
+            'A submitted proposal cannot be edited, so the customer always chooses the price they saw. To change anything, withdraw it and send a new one.',
+            'Hindi na ma-e-edit ang na-submit na proposal, para ang presyong nakita ng customer ang pipiliin nila. Para baguhin, bawiin ito at magpadala ng bago.',
+          )}
+        </p>
+        <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+          <div><dt className="slug text-ink-500">{say('Price', 'Presyo')}</dt><dd className="mt-1 font-bold text-ink-950">₱{Number(proposal.price ?? 0).toLocaleString('en-PH')}</dd></div>
+          <div><dt className="slug text-ink-500">{say('Down payment', 'Down payment')}</dt><dd className="mt-1 text-ink-800">{proposal.down_payment_pct ?? '—'}%</dd></div>
+          <div><dt className="slug text-ink-500">{say('Turnaround', 'Turnaround')}</dt><dd className="mt-1 text-ink-800">{proposal.turnaround_days ?? '—'} {say('days', 'araw')}</dd></div>
+          <div><dt className="slug text-ink-500">{say('Revision rounds', 'Revision rounds')}</dt><dd className="mt-1 text-ink-800">{proposal.revision_rounds_included}</dd></div>
+        </dl>
+        {proposal.note && <p className="mt-4 whitespace-pre-line rounded-3xl rounded-tl-md bg-ink-100 px-4 py-3 text-sm text-ink-800">{proposal.note}</p>}
+        <div className="mt-5 space-y-3">
+          <FormError>{error && sayMsg(error)}</FormError>
+          <Button variant="danger" onClick={handleWithdraw} disabled={busy !== null} loading={busy === 'withdraw'} icon={<Ban className="h-4 w-4" />}>
+            {say('Withdraw and propose again', 'Bawiin at mag-propose ulit')}
+          </Button>
+        </div>
+      </Card>
+    );
   }
 
   if (!editable) {

@@ -51,6 +51,38 @@ export async function listUsers(page = 0, pageSize = ADMIN_PAGE_SIZE): Promise<P
   return { rows: data ?? [], count: count ?? 0 };
 }
 
+/** One row of the partner review queue (security P1: partners are vetted like designers). */
+export type AdminPartnerApplicationRow = {
+  id: string;
+  user_id: string;
+  business_name: string;
+  contact_name: string;
+  city: string;
+  description: string | null;
+  services: string[] | null;
+  service_areas: string[] | null;
+  typical_turnaround_days: number | null;
+  logo_url: string | null;
+  applied_at: string;
+  email: string | null;
+  mobile: string | null;
+};
+
+export async function listPartnerApplications(): Promise<AdminPartnerApplicationRow[]> {
+  const { data, error } = await supabase
+    .from('partner_admin_review_queue' as 'partner_profiles')
+    .select('*')
+    .order('applied_at' as 'created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as unknown as AdminPartnerApplicationRow[];
+}
+
+/** Approve, reject or suspend a printing partner. A reason is required and audited. */
+export async function reviewPartner(partnerId: string, decision: 'active' | 'rejected' | 'suspended', reason: string) {
+  const { error } = await supabase.rpc('admin_review_partner', { p_partner_id: partnerId, p_decision: decision, p_reason: reason });
+  if (error) throw error;
+}
+
 export async function listProviders(page = 0, pageSize = ADMIN_PAGE_SIZE): Promise<PagedResult<AdminPartnerRow>> {
   const [from, to] = pageRange(page, pageSize);
   const { data, error, count } = await supabase

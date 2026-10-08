@@ -392,6 +392,24 @@ function handleRpc(name: string, args: Row): Response {
       return json(null, 204);
     }
 
+    // Security P1: the owner's own partner / designer row comes from an RPC
+    // (the review columns are not in the public column grant).
+    case 'my_partner_profile':
+      return json(user ? TABLES.partner_profiles.filter((p) => p.user_id === user.id) : []);
+    case 'my_designer_profile':
+      return json(user ? TABLES.designer_profiles.filter((d) => d.user_id === user.id) : []);
+
+    case 'admin_review_partner': {
+      TABLES.partner_admin_review_queue = (TABLES.partner_admin_review_queue ?? []).filter((a) => a.id !== args.p_partner_id);
+      const pp = find('partner_profiles', args.p_partner_id);
+      if (pp) {
+        pp.status = typeof args.p_decision === 'string' ? args.p_decision : 'rejected';
+        pp.review_reason = (args.p_reason as string | undefined) ?? null;
+        pp.reviewed_at = nowIso();
+      }
+      return json(null, 204);
+    }
+
     case 'admin_review_designer': {
       TABLES.designer_admin_review_queue = TABLES.designer_admin_review_queue.filter((a) => a.id !== args.p_designer_id);
       const dp = find('designer_profiles', args.p_designer_id);
@@ -495,8 +513,24 @@ function handleAuth(path: string, method: string, url: URL, body: Row): Response
         services: Array.isArray(meta.services) ? meta.services : [],
         logo_url: null,
         portfolio_images: [],
-        status: 'active',
+        status: 'pending_review',
         created_at: nowIso(),
+      });
+      const pp = TABLES.partner_profiles[TABLES.partner_profiles.length - 1];
+      (TABLES.partner_admin_review_queue ??= []).push({
+        id: pp.id,
+        user_id: user.id,
+        business_name: pp.business_name,
+        contact_name: pp.contact_name,
+        city: pp.city,
+        description: null,
+        services: pp.services,
+        service_areas: [],
+        typical_turnaround_days: null,
+        logo_url: null,
+        applied_at: nowIso(),
+        email: user.email ?? null,
+        mobile: user.mobile ?? null,
       });
     }
     if (role === 'designer') {

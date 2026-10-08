@@ -25,7 +25,7 @@
   real deployment.
 */
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { CORS_HEADERS, jsonResponse } from "../_shared/cors.ts";
+import { jsonResponse } from "../_shared/cors.ts";
 import { resolvePayMongoMode, verifyWebhookSignature } from "../_shared/paymongo.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -113,7 +113,7 @@ async function applyOutcome(checkoutId: string, outcome: Outcome, providerPaymen
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+  if (req.method === "OPTIONS") return new Response("ok");
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
   const rawBody = await req.text();
@@ -159,7 +159,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ ok: true });
   } catch (e) {
     console.error("paymongo-webhook failed:", e);
-    const message = e instanceof Error ? e.message : "Webhook processing failed.";
-    return jsonResponse({ error: message }, 500);
+    return jsonResponse({ error: "Webhook processing failed." }, 500);
   }
 });

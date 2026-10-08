@@ -70,6 +70,16 @@ export async function signUpPartner(opts: {
   return client;
 }
 
+/**
+ * Security P1: a new printing partner sits at pending_review until an admin
+ * approves them, exactly like designers. Tests that need a working partner call
+ * this right after signUpPartner.
+ */
+export async function approvePartner(admin: SupabaseClient, partnerId: string, reason = 'Test approval'): Promise<void> {
+  const { error } = await admin.rpc('admin_review_partner', { p_partner_id: partnerId, p_decision: 'active', p_reason: reason });
+  if (error) throw new Error(`partner approval failed: ${error.message}`);
+}
+
 export async function myPartnerId(client: SupabaseClient): Promise<string> {
   // The directory is public, so this must be scoped to the signed-in user.
   const { data: user } = await client.auth.getUser();

@@ -72,7 +72,11 @@ export function render(
   payload: Record<string, unknown>,
   siteUrl: string,
 ): Rendered {
-  const url = `${siteUrl.replace(/\/$/, '')}${String(payload.path ?? '/')}`;
+  // Only a same-site path is ever linked. Anything else (a full URL, '//host',
+  // '@host', control characters) falls back to the home page.
+  const rawPath = String(payload.path ?? '/');
+  const path = /^\/[A-Za-z0-9/_\-?=&.%]*$/.test(rawPath) && !rawPath.startsWith('//') ? rawPath : '/';
+  const url = `${siteUrl.replace(/\/$/, '')}${path}`;
   const title = esc(payload.project_title ?? 'your project');
 
   switch (kind) {

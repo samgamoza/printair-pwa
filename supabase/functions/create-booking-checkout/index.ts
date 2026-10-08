@@ -20,7 +20,7 @@
   section 9.
 */
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { CORS_HEADERS, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, jsonResponse as json } from "../_shared/cors.ts";
 import { createCheckoutSession } from "../_shared/paymongo.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -35,7 +35,8 @@ const TABLES: Record<Kind, { orders: string; payments: string; label: string }> 
 };
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+  const jsonResponse = (body: unknown, status = 200) => json(body, status, req);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
   try {
@@ -116,7 +117,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ checkoutUrl: session.checkoutUrl, mock: session.mock ?? false });
   } catch (e) {
     console.error("create-booking-checkout failed:", e);
-    const message = e instanceof Error ? e.message : "Could not start checkout.";
-    return jsonResponse({ error: message }, 500);
+    // Provider and database errors stay in the logs; the client gets a plain message.
+    return jsonResponse({ error: "Could not start the payment. Please try again." }, 500);
   }
 });

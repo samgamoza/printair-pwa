@@ -9,11 +9,43 @@
   fallback already existed before this function did — this is additive, not
   a single point of failure for the widget.
 */
-import { CORS_HEADERS, jsonResponse } from "../_shared/cors.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { allowedOrigin, clientIp, corsHeaders, jsonResponse as json } from "../_shared/cors.ts";
 import { generateAssistantReply, isGroqConfigured, type ChatTurn } from "../_shared/groq.ts";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_TURNS = 20;
+/** Total characters sent to the model per request (history included). */
+const MAX_TOTAL_CHARS = 6000;
+
+/*
+  Cost guard (security P1). The endpoint is reachable with the public anon key,
+  so without a limit anyone could run up the model bill. Two buckets, counted in
+  the database because Edge Functions keep no state between requests:
+    per visitor IP: 20 messages per 10 minutes
+    whole site:     2,000 messages per day
+*/
+const PER_IP_LIMIT = 20;
+const PER_IP_WINDOW_S = 600;
+const GLOBAL_LIMIT = 2000;
+const GLOBAL_WINDOW_S = 86_400;
+
+async function overLimit(req: Request): Promise<"ip" | "global" | null> {
+  const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const ip = clientIp(req);
+  const [perIp, global] = await Promise.all([
+    svc.rpc("rate_limit_hit", { p_key: `chat:ip:${ip}`, p_limit: PER_IP_LIMIT, p_window_seconds: PER_IP_WINDOW_S }),
+    svc.rpc("rate_limit_hit", { p_key: "chat:global", p_limit: GLOBAL_LIMIT, p_window_seconds: GLOBAL_WINDOW_S }),
+  ]);
+  // If the counter itself fails, refuse rather than run unmetered.
+  if (perIp.error || global.error) {
+    console.error("chat-assistant rate limit check failed:", perIp.error ?? global.error);
+    return "global";
+  }
+  if (perIp.data === false) return "ip";
+  if (global.data === false) return "global";
+  return null;
+}
 
 const CATEGORIES = [
   { id: "product", name: "Product Packaging", tagline: "Boxes and cartons that make your product stand out on the shelf." },
@@ -49,14 +81,28 @@ Respond ONLY as JSON matching: { "reply": string, "cta": string | null, "categor
 - If the question is unrelated to printing/packaging/PrintAir, politely redirect — still respond in the same JSON shape.`;
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+  const jsonResponse = (body: unknown, status = 200) => json(body, status, req);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+  // Browser calls must come from the site itself; scripts with no Origin are
+  // still allowed through (and metered), since the anon key is public anyway.
+  if (req.headers.get("origin") && !allowedOrigin(req)) {
+    return jsonResponse({ error: "Origin not allowed." }, 403);
+  }
 
   if (!isGroqConfigured()) {
     return jsonResponse({ error: "not_configured" }, 503);
   }
 
   try {
+    const limited = await overLimit(req);
+    if (limited) {
+      return jsonResponse(
+        { error: limited === "ip" ? "You're sending messages quickly — give it a few minutes." : "The assistant is busy right now. Please try again later." },
+        429,
+      );
+    }
+
     const body = await req.json();
     const turns: unknown = body?.turns;
     if (!Array.isArray(turns) || turns.length === 0) {
@@ -66,7 +112,7 @@ Deno.serve(async (req) => {
     const cleaned: ChatTurn[] = turns
       .slice(-MAX_HISTORY_TURNS)
       .map((t: { role?: string; text?: string }) => ({
-        role: t?.role === "model" ? "model" : "user",
+        role: (t?.role === "model" ? "model" : "user") as ChatTurn["role"],
         text: String(t?.text ?? "").slice(0, MAX_MESSAGE_LENGTH),
       }))
       .filter((t) => t.text.trim().length > 0);
@@ -74,12 +120,13 @@ Deno.serve(async (req) => {
     if (cleaned.length === 0) {
       return jsonResponse({ error: "No usable message content." }, 400);
     }
+    // Keep the oldest turns only as far as the character budget allows.
+    while (cleaned.length > 1 && cleaned.reduce((n, t) => n + t.text.length, 0) > MAX_TOTAL_CHARS) cleaned.shift();
 
     const reply = await generateAssistantReply(SYSTEM_INSTRUCTION, cleaned);
     return jsonResponse(reply);
   } catch (e) {
     console.error("chat-assistant failed:", e);
-    const message = e instanceof Error ? e.message : "Assistant request failed.";
-    return jsonResponse({ error: message }, 500);
+    return jsonResponse({ error: "Assistant request failed." }, 500);
   }
 });

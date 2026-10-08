@@ -179,7 +179,10 @@ export default function ProjectDetailPage() {
     setBusy(true);
     setActionError(null);
     try {
-      await selectQuote(quoteId);
+      // The price shown on this screen is sent along; the database refuses if
+      // the quotation changed in the meantime (security P1).
+      const seen = quotes.find((q) => q.id === quoteId)?.total_price ?? null;
+      await selectQuote(quoteId, seen != null ? Number(seen) : null);
       await load();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : say('Could not select this quotation.', 'Hindi mapili ang quotation na ito.'));

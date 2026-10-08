@@ -34,3 +34,4 @@ supabase/.branches
 
 # Wrangler local state: build cache and deploy metadata.
 .wrangler
+.transfer/

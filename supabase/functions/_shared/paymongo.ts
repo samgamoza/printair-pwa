@@ -46,13 +46,30 @@ function isUsableSecret(secretKey: string | undefined): secretKey is string {
   return true;
 }
 
-/** Fail-closed: throws unless a usable secret key or an explicit mock opt-in is present. */
+/**
+ * Mock mode is a local-stack convenience. On a hosted project it would let any
+ * customer mark their own order paid (the webhook accepts an unsigned mock
+ * body), so it is only honoured when SUPABASE_URL points at a local stack.
+ */
+export function isLocalStack(): boolean {
+  try {
+    const host = new URL(Deno.env.get("SUPABASE_URL") ?? "").hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "host.docker.internal" || host === "kong" || host.endsWith(".local");
+  } catch {
+    return false;
+  }
+}
+
+/** Fail-closed: throws unless a usable secret key or an explicit, local-only mock opt-in is present. */
 export function resolvePayMongoMode(): PayMongoMode {
   const secretKey = Deno.env.get("PAYMONGO_SECRET_KEY");
   if (isUsableSecret(secretKey)) return "live";
 
   const mockAllowed = Deno.env.get("PAYMONGO_MOCK") === "true";
-  if (mockAllowed) return "mock";
+  if (mockAllowed && isLocalStack()) return "mock";
+  if (mockAllowed) {
+    throw new Error("PayMongo mock mode is only allowed on a local Supabase stack; set PAYMONGO_SECRET_KEY on a hosted project.");
+  }
 
   throw new Error(
     "PayMongo is not configured: set PAYMONGO_SECRET_KEY for real payments, " +

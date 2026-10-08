@@ -13,7 +13,10 @@ import { useSayMsg } from '@/i18n/messages';
 export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: () => void }) {
   const say = useSay();
   const sayMsg = useSayMsg();
-  const editable = quote.status === 'DRAFT' || quote.status === 'SUBMITTED';
+  // Security P1: a submitted quotation is frozen so the customer always sees
+  // the price they will be booked at. To change it, withdraw and quote again.
+  const editable = quote.status === 'DRAFT';
+  const submitted = quote.status === 'SUBMITTED';
   const [totalPrice, setTotalPrice] = useState(quote.total_price != null ? String(quote.total_price) : '');
   const [downPaymentPct, setDownPaymentPct] = useState(quote.down_payment_pct != null ? String(quote.down_payment_pct) : '');
   const [turnaroundDays, setTurnaroundDays] = useState(quote.turnaround_days != null ? String(quote.turnaround_days) : '');
@@ -97,6 +100,33 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
     }
   }
 
+  if (submitted) {
+    return (
+      <Card>
+        <CardTitle>{say('Your quotation is with the customer', 'Nasa customer na ang quotation mo')}</CardTitle>
+        <p className="mt-1.5 text-sm text-ink-600">
+          {say(
+            'A submitted quotation cannot be edited, so the customer always chooses the price they saw. To change anything, withdraw it and send a new one.',
+            'Hindi na ma-e-edit ang na-submit na quotation, para ang presyong nakita ng customer ang pipiliin nila. Para baguhin, bawiin ito at magpadala ng bago.',
+          )}
+        </p>
+        <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
+          <div><dt className="slug text-ink-500">{say('Total price', 'Kabuuang presyo')}</dt><dd className="mt-1 font-bold text-ink-950">₱{Number(quote.total_price ?? 0).toLocaleString('en-PH')}</dd></div>
+          <div><dt className="slug text-ink-500">{say('Down payment', 'Down payment')}</dt><dd className="mt-1 text-ink-800">{quote.down_payment_pct ?? '—'}%</dd></div>
+          <div><dt className="slug text-ink-500">{say('Turnaround', 'Turnaround')}</dt><dd className="mt-1 text-ink-800">{quote.turnaround_days ?? '—'} {say('days', 'araw')}</dd></div>
+          <div><dt className="slug text-ink-500">{say('Valid until', 'Valid hanggang')}</dt><dd className="mt-1 text-ink-800">{quote.valid_until ?? '—'}</dd></div>
+        </dl>
+        {quote.note && <p className="mt-4 whitespace-pre-line rounded-3xl rounded-tl-md bg-ink-100 px-4 py-3 text-sm text-ink-800">{quote.note}</p>}
+        <div className="mt-5 space-y-3">
+          <FormError>{error && sayMsg(error)}</FormError>
+          <Button variant="danger" onClick={handleWithdraw} disabled={busy !== null} loading={busy === 'withdraw'} icon={<Ban className="h-4 w-4" />}>
+            {say('Withdraw and quote again', 'Bawiin at mag-quote ulit')}
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
   if (!editable) {
     const won = quote.status === 'SELECTED';
     return (
@@ -122,7 +152,7 @@ export function QuoteForm({ quote, onChanged }: { quote: QuoteRow; onChanged: ()
 
   return (
     <Card>
-      <CardTitle>{quote.status === 'DRAFT' ? say('Prepare your quotation', 'Ihanda ang quotation mo') : say('Edit your quotation', 'I-edit ang quotation mo')}</CardTitle>
+      <CardTitle>{say('Prepare your quotation', 'Ihanda ang quotation mo')}</CardTitle>
       <p className="mt-1.5 text-sm text-ink-600">{say('Amounts shown are quoted in Philippine Pesos (₱). Payment happens outside PrintAir.', 'Naka-Philippine Pesos (₱) ang mga amount. Sa labas ng PrintAir nangyayari ang payment.')}</p>
 
       <div className="mt-5 space-y-5">

@@ -5,8 +5,8 @@ export type DesignOrderRow = Database['public']['Tables']['design_orders']['Row'
 export type DesignOrderStatusEventRow = Database['public']['Tables']['design_order_status_events']['Row'];
 export type DesignOrderStatus = DesignOrderRow['status'];
 
-export async function selectDesignProposal(proposalId: string): Promise<DesignOrderRow> {
-  const { data, error } = await supabase.rpc('select_design_proposal', { p_proposal_id: proposalId }).single();
+export async function selectDesignProposal(proposalId: string, expectedPrice?: number | null): Promise<DesignOrderRow> {
+  const { data, error } = await supabase.rpc('select_design_proposal', { p_proposal_id: proposalId, ...(expectedPrice != null ? { p_expected_price: expectedPrice } : {}) }).single();
   if (error) throw error;
   return data as DesignOrderRow;
 }

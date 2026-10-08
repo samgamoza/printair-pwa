@@ -1172,6 +1172,9 @@ export type Database = {
           services: string[]
           status: string
           typical_turnaround_days: number | null
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           updated_at: string
           user_id: string
         }
@@ -1188,6 +1191,9 @@ export type Database = {
           services?: string[]
           status?: string
           typical_turnaround_days?: number | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           updated_at?: string
           user_id: string
         }
@@ -1204,6 +1210,9 @@ export type Database = {
           services?: string[]
           status?: string
           typical_turnaround_days?: number | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1631,6 +1640,18 @@ export type Database = {
         Args: { p_decision: string; p_designer_id: string; p_reason: string }
         Returns: undefined
       }
+      admin_review_partner: {
+        Args: { p_decision: string; p_partner_id: string; p_reason: string }
+        Returns: undefined
+      }
+      my_partner_profile: {
+        Args: never
+        Returns: Database['public']['Tables']['partner_profiles']['Row'][]
+      }
+      my_designer_profile: {
+        Args: never
+        Returns: Database['public']['Tables']['designer_profiles']['Row'][]
+      }
       admin_set_account_status: {
         Args: { p_reason: string; p_status: string; p_user_id: string }
         Returns: undefined
@@ -1805,7 +1826,7 @@ export type Database = {
         }
       }
       select_design_proposal: {
-        Args: { p_proposal_id: string }
+        Args: { p_proposal_id: string; p_expected_price?: number | null }
         Returns: {
           created_at: string
           customer_id: string
@@ -1825,7 +1846,7 @@ export type Database = {
         }
       }
       select_quote: {
-        Args: { p_quote_id: string }
+        Args: { p_quote_id: string; p_expected_total?: number | null }
         Returns: {
           created_at: string
           customer_id: string

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  approvePartner,
+  createAdmin,
   signUpCustomer,
   signUpPartner,
   myPartnerId,
@@ -74,6 +76,11 @@ describe('PrintAir marketplace loop', () => {
     });
     partnerBId = await myPartnerId(partnerB);
 
+    // Partners start pending_review (security P1); an admin approves them.
+    const admin = await createAdmin();
+    await approvePartner(admin, partnerAId);
+    await approvePartner(admin, partnerBId);
+
     // A third partner with no matching capability — must stay blind throughout.
     outsider = await signUpPartner({
       email: uniqueEmail('largeformat'),
@@ -83,6 +90,7 @@ describe('PrintAir marketplace loop', () => {
       categories: ['marketing'],
       services: ['Large Format'],
     });
+    await approvePartner(admin, await myPartnerId(outsider));
   });
 
   it('creates a profile and partner workspace at signup, with no seed script', async () => {

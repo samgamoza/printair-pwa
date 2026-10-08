@@ -215,7 +215,8 @@ export default function DesignRequestDetailPage() {
     setBusy(true);
     setActionError(null);
     try {
-      await selectDesignProposal(proposalId);
+      const seen = proposals.find((p) => p.id === proposalId)?.price ?? null;
+      await selectDesignProposal(proposalId, seen != null ? Number(seen) : null);
       await load();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : say('Could not select this proposal.', 'Hindi mapili ang proposal na ito.'));

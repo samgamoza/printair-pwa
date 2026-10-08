@@ -25,7 +25,11 @@ export type PartnerProfile = {
   services: string[];
   logo_url: string | null;
   portfolio_images: string[];
-  status: 'active' | 'suspended';
+  /** Security P1: new partners wait for an admin, like designers. */
+  status: 'pending_review' | 'active' | 'rejected' | 'suspended';
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  review_reason?: string | null;
 };
 
 /**
@@ -205,13 +209,14 @@ export async function getMyPartnerProfile(userId?: string): Promise<PartnerProfi
     if (!auth.user) return null;
     id = auth.user.id;
   }
-  const { data, error } = await supabase
-    .from('partner_profiles')
-    .select('*')
-    .eq('user_id', id)
-    .maybeSingle();
+  // The review columns are hidden from the table grant (security P1); the
+  // owner reads their own full row through this RPC. userId is kept for the
+  // signature but the RPC always answers for the signed-in user.
+  void id;
+  const { data, error } = await supabase.rpc('my_partner_profile');
   if (error) throw error;
-  return data as PartnerProfile | null;
+  const rows = (data ?? []) as PartnerProfile[];
+  return rows[0] ?? null;
 }
 
 /** Same userId caveat as getMyPartnerProfile — see the note there. */
@@ -222,13 +227,13 @@ export async function getMyDesignerProfile(userId?: string): Promise<DesignerPro
     if (!auth.user) return null;
     id = auth.user.id;
   }
-  const { data, error } = await supabase
-    .from('designer_profiles')
-    .select('*')
-    .eq('user_id', id)
-    .maybeSingle();
+  // Same as partners: application_note / review_* are not in the public
+  // column grant, so the owner's full row comes from an RPC.
+  void id;
+  const { data, error } = await supabase.rpc('my_designer_profile');
   if (error) throw error;
-  return data as DesignerProfile | null;
+  const rows = (data ?? []) as DesignerProfile[];
+  return rows[0] ?? null;
 }
 
 export async function updateMyProfile(patch: Partial<Pick<Profile, 'full_name' | 'mobile' | 'city' | 'avatar_url'>>) {
