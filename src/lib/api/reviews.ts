@@ -27,10 +27,14 @@ export async function getReviewByOrder(orderId: string): Promise<ReviewRow | nul
   return data;
 }
 
-export async function getProviderReviews(partnerId: string): Promise<ReviewRow[]> {
+/** The columns a visitor may read (security P4: no reviewer account id, no moderation reason). */
+export const PUBLIC_REVIEW_COLUMNS = 'id, order_id, project_id, partner_id, rating, comment, would_work_again, hidden, created_at';
+export type PublicReviewRow = Pick<ReviewRow, 'id' | 'order_id' | 'project_id' | 'partner_id' | 'rating' | 'comment' | 'would_work_again' | 'hidden' | 'created_at'>;
+
+export async function getProviderReviews(partnerId: string): Promise<PublicReviewRow[]> {
   const { data, error } = await supabase
     .from('reviews')
-    .select('*')
+    .select(PUBLIC_REVIEW_COLUMNS)
     .eq('partner_id', partnerId)
     .order('created_at', { ascending: false });
   if (error) throw error;

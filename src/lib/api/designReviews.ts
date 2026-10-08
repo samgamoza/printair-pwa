@@ -27,10 +27,14 @@ export async function getDesignReviewByOrder(orderId: string): Promise<DesignRev
   return data;
 }
 
-export async function getDesignerReviews(designerId: string): Promise<DesignReviewRow[]> {
+/** The columns a visitor may read (security P4: no reviewer account id, no moderation reason). */
+export const PUBLIC_DESIGN_REVIEW_COLUMNS = 'id, order_id, request_id, designer_id, rating, comment, would_work_again, hidden, created_at';
+export type PublicDesignReviewRow = Pick<DesignReviewRow, 'id' | 'order_id' | 'request_id' | 'designer_id' | 'rating' | 'comment' | 'would_work_again' | 'hidden' | 'created_at'>;
+
+export async function getDesignerReviews(designerId: string): Promise<PublicDesignReviewRow[]> {
   const { data, error } = await supabase
     .from('design_reviews')
-    .select('*')
+    .select(PUBLIC_DESIGN_REVIEW_COLUMNS)
     .eq('designer_id', designerId)
     .order('created_at', { ascending: false });
   if (error) throw error;

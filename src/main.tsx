@@ -24,7 +24,9 @@ applyLang();
  * the Supabase client (created the moment the API layer loads) makes its first request.
  */
 async function start() {
-  const demo = import.meta.env.VITE_DEMO === '1';
+  // Both must agree (security P4): the define in vite.config.ts only exists in mode "demo", so a
+  // stray VITE_DEMO in a production env file cannot switch the live site to the pretend backend.
+  const demo = import.meta.env.VITE_DEMO === '1' && import.meta.env.MODE === 'demo';
   let DemoSwitcher: (() => JSX.Element) | null = null;
   if (demo) {
     // Another project may have left a service worker on this localhost address; it would serve

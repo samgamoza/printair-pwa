@@ -34,7 +34,11 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    if (!/type=recovery/.test(window.location.hash)) {
+    // PKCE links arrive as ?code=…; older implicit links as #…type=recovery. Either
+    // marks this visit as a recovery, and the PASSWORD_RECOVERY event (or an
+    // already-exchanged session) opens the form.
+    const params = new URLSearchParams(window.location.search);
+    if (!/type=recovery/.test(window.location.hash) && !params.get('code') && params.get('type') !== 'recovery') {
       setReady(false);
       return;
     }

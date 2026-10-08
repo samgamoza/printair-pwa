@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getPartnerOpportunities } from '@/lib/api/opportunities';
 import { getPartnerQuotes } from '@/lib/api/quotes';
 import { getPartnerOrders } from '@/lib/api/orders';
-import { getProviderReviews, type ReviewRow } from '@/lib/api/reviews';
+import { getProviderReviews, type PublicReviewRow as ReviewRow } from '@/lib/api/reviews';
 import { useSay } from '@/delight/prefs';
 
 export default function PartnerHomePage() {

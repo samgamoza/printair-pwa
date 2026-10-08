@@ -8,7 +8,7 @@ import { Avatar, Badge, Stars, Stat } from '@/components/ui/bits';
 import { EmptyState, ErrorState, PageLoader } from '@/components/ui/states';
 import { ColorBar, Halftone, RegistrationMark } from '@/components/ui/Marks';
 import { getPartnerPublicProfile, type PartnerDirectoryRow } from '@/lib/api/directory';
-import { getProviderReviews, type ReviewRow } from '@/lib/api/reviews';
+import { getProviderReviews, type PublicReviewRow as ReviewRow } from '@/lib/api/reviews';
 import { PROVIDER_CAPABILITY_TL, categoryNameFor, tlLabel } from '@/data/catalog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSay, useVoice } from '@/delight/prefs';

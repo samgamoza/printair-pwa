@@ -69,7 +69,7 @@ vite.config.ts             demo-mode defines, VitePWA manifest + Workbox rules, 
 public/                    logo-mark.png, icons/, apple-touch-icon.png, share-card.png, robots.txt, _headers, _redirects
 brand/                     printair-mark-source.png (the owner's logo), share-card.html (source of share-card.png)
 scripts/make-icons.mjs     cuts the logo out of its painted-in checkerboard backdrop, writes logo + every icon
-netlify.toml vercel.json   SPA rewrites + no-cache on sw.js / manifest for those hosts (Cloudflare uses public/_redirects, _headers)
+(netlify.toml, vercel.json removed in P4 — Cloudflare only: public/_redirects, _headers)
 docs/                      this file, DESIGN-SYSTEM.md, FEATURE-INVENTORY.md, BACKEND-FOLLOWUPS.md, backend/ (the website repo's engineering notes)
 supabase/       MIRROR     config.toml, 16 migrations, edge functions (create-booking-checkout, paymongo-webhook, send-notifications, chat-assistant, _shared). README.md there explains the rules
 tests/          MIRROR     marketplace + designer-marketplace suites, helpers, setup; local-only.ts is ours (guard)

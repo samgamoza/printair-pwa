@@ -10,7 +10,7 @@ import { Avatar, Badge, Stars, Stat } from '@/components/ui/bits';
 import { EmptyState, ErrorState, PageLoader } from '@/components/ui/states';
 import { ColorBar, Halftone, RegistrationMark } from '@/components/ui/Marks';
 import { getDesignerPublicProfile, getDesignerPublicPortfolio, type DesignerDirectoryRow } from '@/lib/api/directory';
-import { getDesignerReviews, type DesignReviewRow } from '@/lib/api/designReviews';
+import { getDesignerReviews, type PublicDesignReviewRow as DesignReviewRow } from '@/lib/api/designReviews';
 import { portfolioUrl, type DesignerPortfolioItemRow } from '@/lib/api/designer';
 import { DESIGN_SPECIALTIES } from '@/data/catalog';
 import { useSay } from '@/delight/prefs';

@@ -55,7 +55,7 @@ The unit tests cover the client-side validation and the dimensions parser. The b
 
 ```bash
 npx supabase start        # then copy API URL, anon key and service_role key into .env
-npm run seed              # optional sample data
+SEED_PASSWORD=… SEED_ADMIN_EMAIL=… npm run seed   # optional sample data (local stack only)
 npm run test:backend      # refuses to run against anything but a local stack
 ```
 
@@ -64,8 +64,7 @@ npm run test:backend      # refuses to run against anything but a local stack
 Any static host works. Build command `npm run build`, output folder `dist`, and two build-time variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
 - **Cloudflare Pages:** `public/_redirects` (single-page-app rewrite) and `public/_headers` (no-cache on the service worker and manifest) are picked up automatically.
-- **Netlify:** `netlify.toml` is included.
-- **Vercel:** `vercel.json` is included.
+- **Netlify / Vercel:** the stale `netlify.toml` and `vercel.json` were removed in security P4; the app is deployed on Cloudflare (`wrangler.jsonc`, `public/_headers`, `public/_redirects`).
 
 An installable app must be served over **HTTPS**.
 

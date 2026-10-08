@@ -1,16 +1,34 @@
 name: CI
 
+# Security P4: this is the gate. Every push and pull request is linted,
+# typechecked, tested, built, audited for vulnerable production dependencies
+# and scanned for committed secrets; the backend suites run against a throwaway
+# local Supabase stack built from supabase/migrations/.
+#
+# Deploys are a separate step (Cloudflare Workers Builds on main). In the GitHub
+# repository settings, protect `main` and make "check", "backend" and "secrets"
+# required status checks, and in Cloudflare set the build to wait for checks —
+# otherwise a red CI does not stop a deploy.
+
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@34e114876b0b11a390b2fc2d8b6ad1e4f4b0b5b7 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -23,14 +41,29 @@ jobs:
           # The build only needs these to be present; CI never talks to a real project.
           VITE_SUPABASE_URL: http://127.0.0.1:54321
           VITE_SUPABASE_ANON_KEY: ci-placeholder
+      - name: Dependency audit (production, high and above)
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11a390b2fc2d8b6ad1e4f4b0b5b7 # v4.3.1
+        with:
+          fetch-depth: 0
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   backend:
     # The security and payment suites, against a throwaway local Supabase stack built from
-    # supabase/migrations/. Same job the website repo runs.
+    # supabase/migrations/.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@34e114876b0b11a390b2fc2d8b6ad1e4f4b0b5b7 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm

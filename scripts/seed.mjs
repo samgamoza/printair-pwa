@@ -6,7 +6,7 @@
 // use is creating the one admin account, which has no public signup path by
 // design. This script proves the real flows work, it doesn't bypass them.
 //
-// Usage: node scripts/seed.mjs   (requires `npx supabase start` to be running)
+// Usage: SEED_PASSWORD=… SEED_ADMIN_EMAIL=… node scripts/seed.mjs   (requires `npx supabase start`)
 
 import { createClient } from '@supabase/supabase-js';
 import { config } from 'dotenv';
@@ -23,19 +23,23 @@ if (!URL || !ANON_KEY || !SERVICE_KEY) {
   process.exit(1);
 }
 
-// This script creates real accounts sharing one hardcoded, publicly-visible
-// password. It must never run against anything but a local Supabase stack.
+// This script creates real accounts that all share one password. It runs
+// against a local Supabase stack only (security P4): there is no override.
 const isLocalTarget = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/)/.test(URL);
-if (!isLocalTarget && !process.argv.includes('--yes-production')) {
-  console.error(
-    `Refusing to seed ${URL} — it doesn't look like a local Supabase instance.\n` +
-      'This script creates real accounts with a shared, hardcoded password.\n' +
-      'Pass --yes-production if you really mean to run this against that target.',
-  );
+if (!isLocalTarget) {
+  console.error(`Refusing to seed ${URL} — this script only runs against a local Supabase stack.`);
   process.exit(1);
 }
 
-const PASSWORD = 'PrintAir!2026';
+// The shared password and the admin address come from the environment, never
+// from this file, so a copy of the repo is not a copy of the credentials.
+//   SEED_PASSWORD=...  SEED_ADMIN_EMAIL=...  node scripts/seed.mjs
+const PASSWORD = process.env.SEED_PASSWORD;
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL;
+if (!PASSWORD || PASSWORD.length < 12 || !ADMIN_EMAIL) {
+  console.error('Set SEED_PASSWORD (12+ characters) and SEED_ADMIN_EMAIL in the environment before seeding.');
+  process.exit(1);
+}
 
 function freshClient() {
   return createClient(URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -145,7 +149,7 @@ async function main() {
   console.log('Seeding PrintAir demo data...\n');
 
   // --- Admin (operator-provisioned, no public signup path) ------------------
-  const adminEmail = 'admin@printair.ph';
+  const adminEmail = ADMIN_EMAIL;
   const { data: existingAdmin } = await serviceClient.rpc('email_exists', { p_email: adminEmail });
   if (!existingAdmin) {
     const { error } = await serviceClient.auth.admin.createUser({

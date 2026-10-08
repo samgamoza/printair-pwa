@@ -15,6 +15,9 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+    // Security P4: recovery and confirmation links carry a one-time code that is
+    // exchanged here, instead of tokens in the URL fragment (PA-13).
+    flowType: 'pkce',
   },
 });
 

@@ -13,3 +13,22 @@
   Cache-Control: no-cache
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# ---------------------------------------------------------------------------
+# Security P4 (audit 2026-10-07, PA-8). The enforced policy is the part that
+# cannot break the app: nobody may frame it (clickjacking "Select quotation" /
+# "Pay now"), no plugins, forms only post to us, the <base> tag can't be
+# hijacked. The full policy runs in REPORT-ONLY first: watch the browser
+# console / Cloudflare logs for a week, then move it to Content-Security-Policy.
+# The script hash is the inline boot script in index.html — recompute it if
+# that script changes (sha256 of the text between <script> and </script>).
+# ---------------------------------------------------------------------------
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-2rs3CrBiPLoWRN3ladeTdmHLQLUOg5mJEONED4Q073w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.pexels.com https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'

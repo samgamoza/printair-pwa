@@ -32,13 +32,17 @@ const SLOW_AFTER_MS = 4500;
 /** Once the connection has shown itself to be bad, don't make every following request prove it again. */
 const SLOW_AFTER_MS_WHEN_KNOWN_BAD = 700;
 const KNOWN_BAD_FOR_MS = 30_000;
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// Security P4 (PA-12): a day, not a week — a suspended or changed account's data ages out quickly.
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 250;
 const CACHE_PREFIX = 'printair-last-seen-';
 const KEY_ORIGIN = 'https://last-seen.printair.invalid';
 const SAVED_AT = 'x-printair-saved-at';
 /** Tables whose rows must be live or not shown at all. */
-const NEVER_STALE = /\/rest\/v1\/(booking_payments|design_payments)\b/;
+// Never saved to the device: money, and anything about a person — profile rows, review queues,
+// notifications, admin views, the audit log (security P4, PA-12). Files never go through here
+// (only /rest/v1/ GETs are considered).
+const NEVER_STALE = /\/rest\/v1\/(booking_payments|design_payments|checkout_sessions|payment_webhook_events|profiles|partner_profiles|designer_profiles|partner_admin_review_queue|notifications|admin_audit_log|audit_events|audit_chain_checks)\b/;
 
 /* ---------- what is currently on screen from a saved copy ---------- */
 
@@ -169,8 +173,9 @@ export function installLastSeen(supabaseUrl: string) {
     const method = (init?.method ?? (isRequest ? input.method : 'GET')).toUpperCase();
     const requestHeaders = new Headers(init?.headers ?? (isRequest ? input.headers : undefined));
 
-    // Signing out: nothing of theirs stays on the device.
-    if (url.pathname.startsWith('/auth/v1/logout')) {
+    // Signing out, or changing the password / email (PUT /auth/v1/user): nothing of theirs stays on
+    // the device. A sign-in as someone else is handled below by the person-keyed cache name.
+    if (url.pathname.startsWith('/auth/v1/logout') || (url.pathname === '/auth/v1/user' && method === 'PUT')) {
       clearLastSeenNotice();
       epoch += 1;
       void wipeExcept(null);
@@ -213,7 +218,7 @@ export function installLastSeen(supabaseUrl: string) {
     const live = attempt().then((response) => {
       if (Date.now() - startedAt < 1500) badUntil = 0; // answering briskly again
       if (response.ok) {
-        if (startedIn === epoch) {
+        if (startedIn === epoch && mayUseSaved) {
           void save(cacheName, key, response.clone())
             .then(() => (startedIn === epoch ? undefined : caches.delete(cacheName)))
             .catch(() => {});
