@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
 
     const { data: payment, error: paymentErr } = await serviceClient
       .from(paymentsTable)
-      .select("id, amount, status")
+      .select("id, amount, currency, status")
       .eq("order_id", order_id)
       .single();
 
@@ -107,6 +107,14 @@ Deno.serve(async (req) => {
       siteUrl,
       mockKind: kind,
     });
+
+    // Security P2 (PA-9): every session is remembered, so a payment completed on
+    // an older tab's session still settles this order (the webhook looks up
+    // checkout_sessions and the reference number, not only the latest id).
+    const { error: sessionErr } = await serviceClient
+      .from("checkout_sessions")
+      .insert({ provider_checkout_id: session.id, kind, order_id, amount: payment.amount, currency: payment.currency ?? "PHP" });
+    if (sessionErr) throw sessionErr;
 
     const { error: updateErr } = await serviceClient
       .from(paymentsTable)

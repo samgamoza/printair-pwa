@@ -65,15 +65,17 @@ Deno.serve(async (req) => {
 
   const siteUrl = Deno.env.get('SITE_URL') ?? 'https://printair.guma.one';
 
-  const { data: pending, error } = await supabase
-    .from('notifications')
-    .select('id, recipient_id, kind, payload, attempts')
-    .eq('status', 'PENDING')
-    .lt('attempts', MAX_ATTEMPTS)
-    .order('created_at', { ascending: true })
-    .limit(BATCH_SIZE);
+  // Security P2: rows are claimed (PENDING → SENDING, attempts+1) with
+  // FOR UPDATE SKIP LOCKED inside claim_notifications(), so two overlapping
+  // runs never send the same mail twice. A claim this run never reports back
+  // on is released by the database after 10 minutes.
+  const { data: claimed, error } = await supabase.rpc('claim_notifications', { p_limit: BATCH_SIZE, p_max_attempts: MAX_ATTEMPTS });
+  const pending = (claimed ?? []) as NotificationRow[];
 
-  if (error) return jsonResponse({ error: error.message }, 500);
+  if (error) {
+    console.error('send-notifications: claim failed:', error.message);
+    return jsonResponse({ error: 'Could not claim notifications.' }, 500);
+  }
   if (!pending?.length) return jsonResponse({ claimed: 0, sent: 0, failed: 0 });
 
   // Resolve recipients in one query rather than per row. The address comes
@@ -94,7 +96,7 @@ Deno.serve(async (req) => {
   let failed = 0;
   let skipped = 0;
 
-  for (const row of pending as NotificationRow[]) {
+  for (const row of pending) {
     const profile = byId.get(row.recipient_id);
 
     // No address, or a suspended account: there is nothing to retry towards.
@@ -116,11 +118,11 @@ Deno.serve(async (req) => {
       await sendEmail({ to: profile.email, subject: msg.subject, html: msg.html, text: msg.text });
       await supabase
         .from('notifications')
-        .update({ status: 'SENT', sent_at: new Date().toISOString(), attempts: row.attempts + 1, last_error: null })
+        .update({ status: 'SENT', sent_at: new Date().toISOString(), last_error: null })
         .eq('id', row.id);
       sent++;
     } catch (e) {
-      const attempts = row.attempts + 1;
+      const attempts = row.attempts; // already counted by the claim
       const message = e instanceof Error ? e.message : String(e);
 
       // A missing key or an unverified domain will fail identically forever.
@@ -133,7 +135,7 @@ Deno.serve(async (req) => {
 
       await supabase
         .from('notifications')
-        .update({ status: terminal ? 'FAILED' : 'PENDING', attempts, last_error: message })
+        .update({ status: terminal ? 'FAILED' : 'PENDING', last_error: message })
         .eq('id', row.id);
       failed++;
     }

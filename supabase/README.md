@@ -4,7 +4,7 @@ Everything PrintAir runs on the server: the database schema, the security rules 
 
 ```
 config.toml          local stack settings for the Supabase CLI
-migrations/          17 SQL migrations, applied in order — schema, functions, RLS, payments, notifications, designer marketplace, security P1
+migrations/          18 SQL migrations, applied in order — schema, functions, RLS, payments, notifications, designer marketplace, security P1, P2
 functions/
   create-booking-checkout   starts the PayMongo checkout for a platform fee (mock mode when PAYMONGO_MOCK=true)
   paymongo-webhook          settles a payment when PayMongo confirms it
