@@ -96,6 +96,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      # The payment functions refuse to run without either a real PayMongo key or this switch, and
+      # they honour the switch only on a local stack (security P1). The file is read by `supabase start`.
+      - name: Let the local payment functions use the pretend checkout
+        run: printf 'PAYMONGO_MOCK=true\n' > supabase/functions/.env
       - name: Start local Supabase (applies supabase/migrations/)
         run: supabase start
       # The CLI prints NAME="value". GitHub keeps those quotes as part of the value, and the
