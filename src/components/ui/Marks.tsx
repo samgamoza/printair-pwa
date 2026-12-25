@@ -1,22 +1,20 @@
 /**
  * Brand marks and print-shop ornaments.
  *
- * The logo is PrintAir's own artwork, used exactly as supplied. `Logo` is the
- * owner's single lockup file — plane and PRINTAIR together, at the spacing they
- * were drawn with, which is why it is one image and not two the app has to space
- * itself. `LogoMark` is the plane alone, for the few places that show no name.
- * The full lockup with the "PRINT. DELIVERED." tagline lives in public/brand/:
- * its tagline is 7% of the artwork's height, so it needs a surface far taller
- * than a header row before it can be read. `npm run icons` cuts
- * the plane from `brand/printair-mark-source.png` into `src/assets/brand/` (what
- * the app renders) and `public/` (favicon, home-screen icons, manifest).
+ * The logo is PrintAir's own artwork, used exactly as supplied
+ * (`brand/printair-logo-source.png`). `Logo` is the owner's single lockup —
+ * the cyan-and-magenta mark and PRINTAIR together, at the spacing they were
+ * drawn with, which is why it is one image and not two the app has to space
+ * itself. `LogoMark` is the mark alone, for the few places that show no name.
+ * On dark surfaces (`tone="light"`) the lockup's black letters are shown in
+ * white; nothing else about the artwork changes. `npm run icons` cuts the mark
+ * from `brand/printair-mark-source.png` into `src/assets/brand/` (what the app
+ * renders) and `public/` (favicon, home-screen icons, manifest).
  *
- * The mark is drawn straight onto the surface, at full size. It used to sit on
- * a white rounded tile, which the previous navy plane needed to survive the ink
- * side rail; this artwork carries its own light glow, so it holds on both the
- * paper and the rail on its own — and reads a third larger in the same space.
- * The home-screen icons keep a white tile, which `npm run icons` adds: a phone
- * draws them on whatever wallpaper it likes.
+ * The mark is drawn straight onto the surface, at full size: its cyan and
+ * magenta hold on both the paper and the ink side rail. The home-screen icons
+ * keep a white tile, which `npm run icons` adds: a phone draws them on
+ * whatever wallpaper it likes.
  *
  * The artwork is imported, not referenced by a fixed path under public/, so
  * Vite gives each file a content-hashed name. A fixed name is a trap for
@@ -61,10 +59,9 @@ export function Logo({
   /**
    * The lockup's height. Width follows, so it can never be squashed.
    *
-   * The height is the whole artwork, glow included, and the glow is roughly a
-   * third of it — so PRINTAIR itself reads about a third of whatever is set
-   * here. That is why these numbers are a notch larger than they look: h-12
-   * puts the name at the same 16px it has always been.
+   * The height is the whole artwork; PRINTAIR itself is about half of it, so
+   * h-12 sets the name at roughly 24px, about the width the previous lockup
+   * took at the same size.
    */
   size?: string;
 }) {

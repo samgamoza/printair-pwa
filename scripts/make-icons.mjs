@@ -1,7 +1,7 @@
 // Generates the in-app logo and every app icon from the brand mark. Run with `npm run icons`.
 //
-// Source: brand/printair-mark-source.png — the PrintAir paper plane, used exactly as supplied.
-// The current source (the CMYK plane with its motion lines and glow) has real transparency, so
+// Source: brand/printair-mark-source.png — the PrintAir mark, cut unchanged from the owner's
+// lockup (brand/printair-logo-source.png). The current source has real transparency, so
 // the backdrop-lifting step below finds nothing to lift and passes it through; it is kept for
 // the case where a future source is painted onto a white or checkerboard backdrop again.
 // The artwork itself (shapes, colours, gradients, the glow) is not redrawn, recoloured or reshaped.

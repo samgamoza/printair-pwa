@@ -6,7 +6,7 @@ The PWA looks nothing like the original site, but does exactly what it does. Thi
 
 A print marketplace, dressed in the four inks a press runs: **cyan, magenta, yellow, key (black)**. Neutrals are `ink`; surfaces are `paper`. Two overprints get names because they are used alone: `grape` (cyan over magenta) and `leaf` (cyan over yellow). Decoration comes from the pressroom: halftone dot fields, registration marks, the colour control strip, crop marks. Headlines are Bricolage Grotesque (bold, slightly condensed); everything else is Figtree.
 
-**The logo is not part of that palette, on purpose.** It is PrintAir's own navy-and-orange paper plane, used exactly as supplied (`brand/printair-mark-source.png` → `public/logo-mark.png` via `npm run icons`). Don't redraw, recolour or crop it. Its body is navy, so it always sits on a white tile (`LogoMark`), including on the ink side rail. "Air" in the wordmark takes the logo's orange; orange is used nowhere else in the interface.
+**The logo is not part of that palette, on purpose.** It is PrintAir's own lockup — a cyan-and-magenta mark beside PRINTAIR — used exactly as supplied (`brand/printair-logo-source.png`; the mark is cut from it into `brand/printair-mark-source.png` → `public/logo-mark.png` via `npm run icons`). Don't redraw, recolour or crop it. On dark surfaces the lockup's black letters show in white (`lockup-light.png`), nothing else changes.
 
 Tone: friendly, confident, plain-spoken. Big type, big touch targets, lots of colour in tiles and badges, black for primary actions, magenta for "create" and for the moments that matter.
 
