@@ -34,24 +34,42 @@ throwaway key and that build were deleted. **It has not been installed on a real
 
 ## Step 1. Before anything is uploaded
 
-1. **Push to GitHub** (`Push to GitHub.bat`) and wait for the site to update. The Android icon is
-   copied from the live site when the app is built, so the new logo must be live first. Check
-   that `https://printair.guma.one/delete-account` opens.
+1. **Bring the live backend up to date, then push. In that order.** Checked on 2026-12-25: the
+   live database is still as it was in August. It has none of the security changes (P1 to P4,
+   `docs/SECURITY-P*-NOTES.md`) and not the account deletion change. The code on `main` calls
+   database functions those add, so **pushing first would break the live site** for partners,
+   designers, admins, and for customers choosing a quotation. It also means the holes the
+   October security audit found are still open on the live site until this is done.
+
+   Do these in one sitting, at a quiet hour, by whoever holds the Supabase login:
+
+   1. **CI green first.** Push to a side branch (not `main`) and wait for all four CI jobs. The
+      `backend` job is the only place the database changes are tested against a real database.
+   2. **Database.** From this folder, `npx supabase link` to the live project, then
+      `npx supabase db push`. It applies, in order: security P1, P2, P3, P4, then account
+      deletion requests. (Or paste each file from `supabase/migrations/`, oldest first from
+      `20261008000001`, into the Supabase SQL editor.)
+   3. **Edge functions.** `npx supabase functions deploy chat-assistant create-booking-checkout paymongo-webhook send-notifications`.
+      The new functions only answer the site named in the `SITE_URL` secret, so set it to
+      `https://printair.guma.one` **before** deploying them
+      (`npx supabase secrets set SITE_URL=https://printair.guma.one`), or checkout and the
+      assistant stop working in the app. After this the old website can no longer call them.
+   4. **Site.** Run `Push to GitHub.bat` straight away. Between steps 2 and 4 the old site is
+      talking to the new database and some of its screens may show errors, which is why this
+      is done in one go.
+   5. **Check.** Open `https://printair.guma.one/delete-account`, log in as a partner and open
+      Business Profile, and as a customer open a project with quotations. The Android icon is
+      copied from the live site when the app is built, so the new logo must be live before Step 2.
+
+   In GitHub, protect `main` so a failed CI stops a deploy (`docs/SECURITY-P4-NOTES.md`); today
+   it does not.
 2. **Finish the legal pages.** Google requires a privacy policy link. Fill in
    `src/data/legal.ts` (registered name, address, refund rule), have `/privacy`, `/terms` and the
    wording on `/delete-account` checked by someone qualified, then set `reviewed: true`. Until
    then both pages say "Draft". `deletionDays: 30` in that file is a promise to customers.
-3. **Deploy the backend change** in
-   `supabase/migrations/20261225000001_account_deletion_requests.sql` (one new table, three new
-   functions, nothing existing changed). Until it is deployed, "Delete my account" still works,
-   by opening an email to `hello@printair.ph` instead of recording the request. CI runs
-   `tests/account-deletion.test.ts` against it on the next push; deploy after that is green
-   (`npx supabase db push` from this folder, by whoever holds the Supabase login).
-4. **Decide where people land after paying.** PayMongo sends them back to the address in the
-   `SITE_URL` secret. If that is still the old website, someone paying inside the Android app
-   ends up in a browser on the website. Pointing `SITE_URL` at `https://printair.guma.one` fixes
-   it (see README, "Backend settings for the new address").
-5. **Open a Google Play developer account** if there isn't one (one-off US$25, identity check
+3. **"Delete my account" before the database change is live** still works, by opening an email
+   to `hello@printair.ph` instead of recording the request.
+4. **Open a Google Play developer account** if there isn't one (one-off US$25, identity check
    that can take several days: start early).
 
 ## Step 2. Build the app file
