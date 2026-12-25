@@ -92,7 +92,10 @@ describe('PrintAir designer marketplace loop', () => {
     const { data: profile } = await designerA.from('profiles').select('role').eq('id', (await designerA.auth.getUser()).data.user!.id).single();
     expect(profile?.role).toBe('designer');
 
-    const { data: dp } = await designerA.from('designer_profiles').select('*').eq('id', designerAId).single();
+    // Since security P1 a designer reads their whole row through my_designer_profile(); the table
+    // itself only gives out the shopfront columns.
+    const { data: mine } = await designerA.rpc('my_designer_profile');
+    const dp = (mine as { id: string; display_name: string; status: string }[] | null)?.find((row) => row.id === designerAId);
     expect(dp?.display_name).toBe('Ivy Castillo');
     // The whole vetting model depends on this default.
     expect(dp?.status).toBe('pending_review');
@@ -148,7 +151,8 @@ describe('PrintAir designer marketplace loop', () => {
       p_reason: 'Approved, different specialty.',
     });
 
-    const { data: dp } = await designerA.from('designer_profiles').select('status, review_reason').eq('id', designerAId).single();
+    const { data: mine } = await designerA.rpc('my_designer_profile');
+    const dp = (mine as { id: string; status: string; review_reason: string | null }[] | null)?.find((row) => row.id === designerAId);
     expect(dp?.status).toBe('active');
     expect(dp?.review_reason).toContain('bleed');
 

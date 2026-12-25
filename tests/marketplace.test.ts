@@ -98,11 +98,10 @@ describe('PrintAir marketplace loop', () => {
     expect(profile?.role).toBe('customer');
     expect(profile?.full_name).toBe('Liza Ramos');
 
-    const { data: pp } = await partnerA
-      .from('partner_profiles')
-      .select('*')
-      .eq('id', partnerAId)
-      .single();
+    // Since security P1 a partner reads their whole row through my_partner_profile(); the table
+    // itself only gives out the shopfront columns.
+    const { data: mine } = await partnerA.rpc('my_partner_profile');
+    const pp = (mine as { id: string; business_name: string }[] | null)?.find((row) => row.id === partnerAId);
     expect(pp?.business_name).toBe('Cebu Packaging Solutions');
 
     const { data: caps } = await partnerA
@@ -156,7 +155,9 @@ describe('PrintAir marketplace loop', () => {
         material_pref: 'unsure',
         finishing_pref: 'recommend',
         delivery_city: 'Pasig City',
-        target_date: '2026-09-15',
+        // Dates in this file are far in the future on purpose: a fixed near date turned the whole
+        // loop red the day it passed ("The validity date has already passed.").
+        target_date: '2031-09-15',
       })
       .select()
       .single();
@@ -194,10 +195,10 @@ describe('PrintAir marketplace loop', () => {
         total_price: 18500.0,
         down_payment_pct: 50,
         turnaround_days: 12,
-        estimated_completion: '2026-09-10',
+        estimated_completion: '2031-09-10',
         delivery_available: true,
         note: 'Includes food-grade coating and a printed proof before production.',
-        valid_until: '2026-09-01',
+        valid_until: '2031-09-01',
       })
       .select()
       .single();
@@ -212,7 +213,7 @@ describe('PrintAir marketplace loop', () => {
         total_price: 21750.0,
         down_payment_pct: 30,
         turnaround_days: 7,
-        estimated_completion: '2026-09-05',
+        estimated_completion: '2031-09-05',
         delivery_available: false,
         note: 'Faster digital run, pickup at our Davao plant.',
       })
@@ -501,6 +502,8 @@ describe('security regression — admin self-escalation & opportunities IDOR', (
       city: 'Cebu City',
       categories: ['bakery'],
     });
+    // A new partner gets no opportunities until an admin approves them (security P1).
+    await approvePartner(await createAdmin(), await myPartnerId(partner));
 
     // Project A: matches the partner's capability, gets a real opportunity.
     const { data: projectA } = await customerA
@@ -552,6 +555,10 @@ describe('security regression — admin self-escalation & opportunities IDOR', (
       categories: ['marketing'], // deliberately non-matching
     });
     const uninvitedPartnerId = await myPartnerId(uninvitedPartner);
+    // Both approved, so the only thing keeping the second one out is that they were not matched.
+    const admin = await createAdmin();
+    await approvePartner(admin, await myPartnerId(matchedPartner));
+    await approvePartner(admin, uninvitedPartnerId);
 
     const { data: project } = await customer
       .from('projects')
