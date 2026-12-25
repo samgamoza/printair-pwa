@@ -53,6 +53,8 @@ npm run dev         # real Supabase; needs .env (same two values as the website)
 npm run build && npm run preview   # http://localhost:4175 — the only way to see install / offline / update locally
 npm run check       # lint + typecheck + 76 unit tests + build. Must pass before every commit.
 npm run test:e2e    # Playwright against demo mode (port 4190): whole jobs, every form, every screen, phone + desktop. See e2e/README.md
+npm run store-assets  # Google Play pictures into brand/play-store/ (screenshots from demo mode, feature graphic)
+npm run android     # build and sign the Android app (Trusted Web Activity). Owner uses "Build Android App.bat". See docs/PLAY-STORE.md
 npm run icons       # regenerate public/logo-mark.png and all icons from brand/printair-mark-source.png
 npm run seed        # sample data into a LOCAL Supabase stack (needs Docker + `npx supabase start`)
 npm run test:backend   # RLS / database-function / payment suites against a LOCAL stack; tests/local-only.ts refuses anything else
@@ -98,11 +100,11 @@ src/demo/                  install.ts (patches window.fetch to emulate PostgREST
 
 ### Routes
 
-Public: `/` (LandingPage, or DesignLandingPage when the hostname starts with `design.`), `/design`, `/partners`, `/partners/:id`, `/designers`, `/designers/:id`, `/privacy`, `/terms`, `/reset-password`, `/checkout/mock/:orderId`, `/checkout/return`, `/app` (installed-app entry → role home or landing with sign-in open), `/offline`.
+Public: `/` (LandingPage, or DesignLandingPage when the hostname starts with `design.`), `/design`, `/partners`, `/partners/:id`, `/designers`, `/designers/:id`, `/privacy`, `/terms`, `/delete-account` (also the web address Google Play lists for deleting an account), `/reset-password`, `/checkout/mock/:orderId`, `/checkout/return`, `/app` (installed-app entry → role home or landing with sign-in open), `/offline`.
 Customer `/dashboard`: index (projects), `projects/:id`, `designs`, `designs/:id`. `?new=1` on `/dashboard` and `/dashboard/designs` opens the matching builder (used by home-screen shortcuts).
 Partner `/partner`: index, `opportunities`, `opportunities/:id`, `quotes`, `projects`, `completed`, `profile`, `settings`.
 Designer `/designer`: index, `opportunities`, `opportunities/:id`, `orders`, `profile`.
-Admin `/admin`: index (users), `providers`, `designers`, `projects`, `quotes`, `reviews`, `design-reviews`.
+Admin `/admin`: index (users), `providers`, `designers`, `projects`, `quotes`, `reviews`, `design-reviews`, `deletion-requests`.
 
 Role layouts render `AppShell` once with `<Suspense><Outlet/></Suspense>` so tabs stay on screen while a page's code loads. `CustomerLayout` owns both builders and exposes `useCreate()` → `{ startProject, startDesign, version }`; `startDesign` navigates to `/dashboard/designs` first so the new request is visible when the form closes.
 
@@ -205,7 +207,7 @@ Friendly layer added 2026-09-20 (§6a): Pip, Taglish voice, Suki status, reorder
 
 - Error monitoring and privacy-friendly analytics (none today; the privacy page says "no advertising trackers" — keep that true or update it).
 - Gaps inherited from the original: designer "My proposals" list, customer profile editing, partner logo / portfolio / avatars, portfolio captions, print-review names in admin, in-app notifications and web push (phase 2; on iOS push works only for installed apps).
-- Optional: wrap for Google Play as a Trusted Web Activity. The App Store would need a native wrapper.
+- Google Play: wrapped as a Trusted Web Activity on 2026-12-25 (`android/twa-manifest.json`, app ID `one.guma.printair`). What is done and what the owner still has to do is in `docs/PLAY-STORE.md`. Still to build: the function that carries out an account deletion request (the app only records the request), and a way for users to report a review or profile. The App Store would need a native wrapper.
 
 ## 12. Things that already went wrong (so you don't repeat them)
 

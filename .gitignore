@@ -36,3 +36,10 @@ supabase/.branches
 # Wrangler local state: build cache and deploy metadata.
 .wrangler
 .transfer/
+
+# Android app for Google Play: only its definition is kept in git. The generated project, the
+# built app and above all the signing key stay on this computer.
+android/*
+!android/twa-manifest.json
+*.keystore
+*.jks

@@ -1,0 +1,61 @@
+{
+  "packageId": "one.guma.printair",
+  "host": "printair.guma.one",
+  "name": "PrintAir",
+  "launcherName": "PrintAir",
+  "display": "standalone",
+  "themeColor": "#F6F5FA",
+  "themeColorDark": "#0F0D1A",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#0F0D1A",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#F6F5FA",
+  "enableNotifications": false,
+  "startUrl": "/app",
+  "iconUrl": "https://printair.guma.one/icons/icon-512.png",
+  "maskableIconUrl": "https://printair.guma.one/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./printair-upload.keystore",
+    "alias": "printair"
+  },
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Start a print project",
+      "shortName": "New project",
+      "url": "/dashboard?new=1",
+      "chosenIconUrl": "https://printair.guma.one/icons/shortcut-new.png"
+    },
+    {
+      "name": "My projects",
+      "shortName": "Projects",
+      "url": "/dashboard",
+      "chosenIconUrl": "https://printair.guma.one/icons/shortcut-projects.png"
+    },
+    {
+      "name": "New opportunities",
+      "shortName": "Opportunities",
+      "url": "/partner/opportunities",
+      "chosenIconUrl": "https://printair.guma.one/icons/shortcut-opps.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://printair.guma.one/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://printair.guma.one/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

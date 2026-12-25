@@ -67,6 +67,10 @@ SEED_PASSWORD=… SEED_ADMIN_EMAIL=… npm run seed   # optional sample data (lo
 npm run test:backend      # refuses to run against anything but a local stack
 ```
 
+## Google Play
+
+The Android app is a thin wrapper around the live site. `Build Android App.bat` builds and signs it; [`docs/PLAY-STORE.md`](docs/PLAY-STORE.md) is the step-by-step for getting it onto Google Play, including what is still open.
+
 ## Deploy
 
 Any static host works. Build command `npm run build`, output folder `dist`, and two build-time variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
