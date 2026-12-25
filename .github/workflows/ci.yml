@@ -96,10 +96,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      # The payment functions refuse to run without either a real PayMongo key or this switch, and
-      # they honour the switch only on a local stack (security P1). The file is read by `supabase start`.
-      - name: Let the local payment functions use the pretend checkout
-        run: printf 'PAYMONGO_MOCK=true\n' > supabase/functions/.env
+      # The payment functions refuse to run without either a real PayMongo key or the mock switch
+      # (honoured only on a local stack, security P1), and without knowing the site's address.
+      # The file is read by `supabase start`.
+      - name: Give the local functions their settings
+        run: printf 'PAYMONGO_MOCK=true\nSITE_URL=http://localhost:5173\n' > supabase/functions/.env
       - name: Start local Supabase (applies supabase/migrations/)
         run: supabase start
       # The CLI prints NAME="value". GitHub keeps those quotes as part of the value, and the
@@ -113,3 +114,6 @@ jobs:
             | sed -E 's/^([A-Za-z_0-9]+)="(.*)"$/\1=\2/' \
             >> "$GITHUB_ENV"
       - run: npm run test:backend
+      - name: Show what the functions logged
+        if: failure()
+        run: docker ps --format '{{.Names}}' | grep -i edge | xargs -r -n1 docker logs --tail 80 2>&1 | sed -E 's/eyJ[A-Za-z0-9_.-]+/[key]/g'
