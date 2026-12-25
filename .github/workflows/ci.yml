@@ -96,11 +96,14 @@ jobs:
           version: latest
       - name: Start local Supabase (applies supabase/migrations/)
         run: supabase start
+      # The CLI prints NAME="value". GitHub keeps those quotes as part of the value, and the
+      # suites then refuse the address as "not local", so the quotes are taken off here.
       - name: Export local Supabase connection details
         run: |
           supabase status -o env \
             --override-name api.url=VITE_SUPABASE_URL \
             --override-name auth.anon_key=VITE_SUPABASE_ANON_KEY \
             --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
+            | sed -E 's/^([A-Za-z_0-9]+)="(.*)"$/\1=\2/' \
             >> "$GITHUB_ENV"
       - run: npm run test:backend
