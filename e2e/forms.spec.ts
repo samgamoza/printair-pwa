@@ -222,6 +222,8 @@ test.describe('Customer forms', () => {
   test('profile checks the name and mobile number and remembers changes', async ({ page }) => {
     await page.goto('/dashboard/profile');
     const save = page.getByRole('button', { name: 'Save changes' });
+    // The fields fill in when the account arrives; typing before that would be overwritten.
+    await expect(page.getByLabel('Full name')).toHaveValue('Maria Santos');
     await expect(save).toBeDisabled();
     await page.getByLabel('Full name').fill(' ');
     await save.click();
@@ -316,6 +318,9 @@ test.describe('Printing partner forms', () => {
     const main = page.getByRole('main');
     await page.goto('/partner/profile');
     const save = main.getByRole('button', { name: 'Save profile' });
+    // Wait for the saved details and categories to arrive; they would overwrite anything done sooner.
+    await expect(main.getByLabel(/^Printing business name/)).toHaveValue('Manila Offset Press');
+    await expect(main.getByRole('button', { name: 'Coffee Shop' })).toHaveAttribute('aria-pressed', 'true');
     await main.getByLabel(/^Printing business name/).fill('');
     await save.click();
     await expect(main.getByText('Enter your printing business name.')).toBeVisible();
@@ -377,6 +382,9 @@ test.describe('Designer forms', () => {
     const main = page.getByRole('main');
     await page.goto('/designer/profile');
     const save = main.getByRole('button', { name: 'Save changes' });
+    // As above: wait for the saved profile before changing it.
+    await expect(main.getByLabel('City')).toHaveValue('Cebu City');
+    await expect(main.getByRole('button', { name: 'Label Design' })).toHaveAttribute('aria-pressed', 'true');
     await main.getByLabel('City').fill('');
     await save.click();
     // Shown twice on this page: above the portfolio and beside the Save button.

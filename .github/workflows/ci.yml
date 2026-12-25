@@ -65,6 +65,8 @@ jobs:
         with:
           name: e2e-results
           path: e2e/.results
+          # The folder's name starts with a dot, which this step skips unless told otherwise.
+          include-hidden-files: true
           retention-days: 7
 
   secrets:

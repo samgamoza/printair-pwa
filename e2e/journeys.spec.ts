@@ -51,6 +51,9 @@ test.describe('A print job', () => {
       await main.getByRole('link', { name: new RegExp(title) }).click();
       await main.getByLabel('Reply to Manila Offset Press').fill('Laminated please.');
       await main.getByRole('button', { name: 'Send reply' }).click();
+      // The reply box goes once the answer is saved. The words alone prove nothing: they are
+      // already on the page, in the box they were typed into, and the next step reloads.
+      await expect(main.getByLabel('Reply to Manila Offset Press')).toBeHidden();
       await expect(main.getByText('Laminated please.')).toBeVisible();
     });
 

@@ -44,7 +44,7 @@ export default function CustomerSettingsPage() {
         <p className="mt-2 flex items-center gap-2.5 break-all font-bold text-ink-900">
           <Mail className="h-5 w-5 shrink-0 text-ink-400" /> {profile?.email}
         </p>
-        <Button variant="secondary" fullWidth className="mt-5" onClick={handleResetPassword} loading={sending} disabled={sending || sent}>
+        <Button variant="secondary" fullWidth className="mt-5" onClick={handleResetPassword} loading={sending} disabled={!profile || sending || sent}>
           {sent ? say('Reset link sent', 'Naipadala na ang reset link') : say('Send password reset link', 'Ipadala ang password reset link')}
         </Button>
       </Card>
