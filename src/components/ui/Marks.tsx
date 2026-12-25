@@ -57,7 +57,9 @@ export function Logo({
   className?: string;
   tone?: 'dark' | 'light';
   /**
-   * The lockup's height. Width follows, so it can never be squashed.
+   * The lockup's height. Width follows. Where a narrow header leaves less room than that (a
+   * 360px phone, beside the language switch and Log in), `object-contain` makes the artwork
+   * smaller instead of squeezing it sideways.
    *
    * The height is the whole artwork; PRINTAIR itself is about half of it, so
    * h-12 sets the name at roughly 24px, about the width the previous lockup
@@ -71,7 +73,7 @@ export function Logo({
       src={tone === 'light' ? lockupOnDark : lockupOnLight}
       alt="PrintAir"
       draggable={false}
-      className={`w-auto select-none ${size} ${className}`}
+      className={`w-auto select-none object-contain object-left ${size} ${className}`}
     />
   );
 }

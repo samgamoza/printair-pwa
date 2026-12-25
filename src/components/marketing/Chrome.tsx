@@ -1,5 +1,5 @@
 import { LanguageToggle } from '@/components/ui/LanguageToggle';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CircleUserRound, Mail, MapPin, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,7 +9,7 @@ import { Avatar } from '@/components/ui/bits';
 import { Button } from '@/components/ui/Button';
 import { AccountSheet } from '@/components/shell/AccountSheet';
 import { GetAppButton } from '@/pwa/InstallPrompt';
-import { useSay } from '@/delight/prefs';
+import { useSay, useVoice } from '@/delight/prefs';
 
 /** The address the website publishes in its footer — the only contact point people are given. */
 const CONTACT_EMAIL = 'hello@printair.ph';
@@ -22,60 +22,125 @@ const NAV_LINK =
   "relative whitespace-nowrap rounded-full px-3.5 py-2 font-display text-[0.9375rem] font-semibold tracking-[-0.01em] text-ink-800 transition-colors hover:text-ink-950 " +
   "after:absolute after:inset-x-3.5 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-magenta-500 after:transition-transform after:duration-300 hover:after:scale-x-100 motion-reduce:after:transition-none";
 
+/**
+ * What the header gives up first when the row is too full, least important first. The logo is never
+ * on this list: it used to be the only thing in the row that could shrink, so longer words (Taglish)
+ * or a narrower window crushed it.
+ */
+const GIVE_UP = ['faq', 'inspiration', 'how', 'designers', 'partners', 'app'] as const;
+type HeaderItem = (typeof GIVE_UP)[number];
+
+/**
+ * How many of GIVE_UP to hide so the row fits on one line. Measured, not guessed from the window
+ * width, because what fits depends on the words: the same row is some 110px longer in Taglish.
+ * Starts again from "show everything" whenever the room or the words change, and settles before
+ * the browser paints, so nothing is seen to jump.
+ */
+function useHowManyToHide(row: RefObject<HTMLElement>, words: string): number {
+  const [hidden, setHidden] = useState(0);
+  const [room, setRoom] = useState(0);
+  // Letters are wider once the real fonts have arrived, so that counts as the words changing.
+  const [fonts, setFonts] = useState(false);
+
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const watch = new ResizeObserver(([entry]) => setRoom(Math.round(entry.contentRect.width)));
+    watch.observe(el);
+    let live = true;
+    void document.fonts?.ready.then(() => live && setFonts(true));
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [row]);
+
+  const measuredFor = useRef('');
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const now = `${room}|${words}|${fonts}`;
+    if (measuredFor.current !== now) {
+      measuredFor.current = now;
+      if (hidden !== 0) return setHidden(0);
+    }
+    // One more each pass until the row stops spilling; hiding a link runs this again.
+    if (el.scrollWidth > el.clientWidth && hidden < GIVE_UP.length) setHidden(hidden + 1);
+  }, [row, hidden, room, words, fonts]);
+
+  return hidden;
+}
+
 /** Top bar for the two welcome pages. */
 export function MarketingHeader() {
   const { session, profile, openSignIn } = useAuth();
   const navigate = useNavigate();
   const [accountOpen, setAccountOpen] = useState(false);
   const say = useSay();
+  const voice = useVoice();
+  const row = useRef<HTMLDivElement>(null);
+  const hidden = useHowManyToHide(row, `${voice}|${session ? profile?.role : 'visitor'}`);
+  const fits = (item: HeaderItem) => GIVE_UP.indexOf(item) >= hidden;
 
   return (
     <header className="sticky top-0 z-30 border-b border-ink-900/5 bg-paper-200/85 backdrop-blur-xl">
       <div className="pt-safe">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 sm:px-8">
-          <Link to="/" className="mr-auto">
+        <div ref={row} className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 sm:px-8">
+          {/* From tablet width up the logo holds its full size and the links give way (see GIVE_UP).
+              On phones there are no links to drop, so there it gets smaller, in proportion. */}
+          <Link to="/" className="mr-auto md:shrink-0">
             <Logo />
           </Link>
-          <nav className="mr-3 hidden items-center gap-0.5 md:flex" aria-label={say('Sections', 'Mga section')}>
+          <nav className="mr-3 hidden shrink-0 items-center gap-0.5 md:flex" aria-label={say('Sections', 'Mga section')}>
             {/* In-page sections, as on the website. "/#how" works from any page, and the landing page
                 scrolls to the hash itself after a client-side navigation. */}
-            <Link to="/#how" className={`${NAV_LINK} hidden lg:block`}>
-              {say('How it works', 'Paano ito gumagana')}
-            </Link>
-            <Link to="/#inspiration" className={`${NAV_LINK} hidden lg:block`}>
-              {say('Inspiration', 'Inspirasyon')}
-            </Link>
-            <Link to="/partners" className={NAV_LINK}>
-              {say('Printing partners', 'Printing partners')}
-            </Link>
-            <Link to="/designers" className={NAV_LINK}>
-              {say('Designers', 'Designers')}
-            </Link>
-            <Link to="/#faq" className={`${NAV_LINK} hidden xl:block`}>
-              {say('FAQ', 'FAQ')}
-            </Link>
-            <GetAppButton className="ml-2 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-display text-[0.9375rem] font-semibold tracking-[-0.01em] text-magenta-700 ring-1 ring-inset ring-magenta-300 transition-colors hover:bg-magenta-50 hover:ring-magenta-400" />
+            {fits('how') && (
+              <Link to="/#how" className={NAV_LINK}>
+                {say('How it works', 'Paano ito gumagana')}
+              </Link>
+            )}
+            {fits('inspiration') && (
+              <Link to="/#inspiration" className={NAV_LINK}>
+                {say('Inspiration', 'Inspirasyon')}
+              </Link>
+            )}
+            {fits('partners') && (
+              <Link to="/partners" className={NAV_LINK}>
+                {say('Printing partners', 'Printing partners')}
+              </Link>
+            )}
+            {fits('designers') && (
+              <Link to="/designers" className={NAV_LINK}>
+                {say('Designers', 'Designers')}
+              </Link>
+            )}
+            {fits('faq') && (
+              <Link to="/#faq" className={NAV_LINK}>
+                {say('FAQ', 'FAQ')}
+              </Link>
+            )}
+            {fits('app') && <GetAppButton className="ml-2 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 font-display text-[0.9375rem] font-semibold tracking-[-0.01em] text-magenta-700 ring-1 ring-inset ring-magenta-300 transition-colors hover:bg-magenta-50 hover:ring-magenta-400" />}
           </nav>
           <LanguageToggle className="mr-1" />
           {session && profile ? (
             <>
-              <Button size="sm" onClick={() => navigate(ROLE_HOME[profile.role] ?? '/dashboard')} className="hidden sm:inline-flex">
+              <Button size="sm" onClick={() => navigate(ROLE_HOME[profile.role] ?? '/dashboard')} className="hidden shrink-0 sm:inline-flex">
                 {say('Open my workspace', 'Buksan ang workspace ko')}
               </Button>
-              <button type="button" onClick={() => setAccountOpen(true)} aria-label={say('Account', 'Account')} className="rounded-full active:scale-95">
+              <button type="button" onClick={() => setAccountOpen(true)} aria-label={say('Account', 'Account')} className="shrink-0 rounded-full active:scale-95">
                 <Avatar name={profile.full_name} className="h-10 w-10 text-sm" />
               </button>
             </>
           ) : (
             <>
-              <Button size="sm" variant="secondary" onClick={() => openSignIn()}>
+              <Button size="sm" variant="secondary" className="shrink-0" onClick={() => openSignIn()}>
                 {say('Log in', 'Mag-log in')}
               </Button>
               <button
                 type="button"
                 onClick={() => setAccountOpen(true)}
                 aria-label={say('Account menu', 'Account menu')}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-ink-100 text-ink-700 active:scale-95"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink-100 text-ink-700 active:scale-95"
               >
                 <CircleUserRound className="h-5 w-5" />
               </button>

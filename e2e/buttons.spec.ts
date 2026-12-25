@@ -105,6 +105,60 @@ test.describe('For a visitor', () => {
     await expect(builder.getByLabel('Describe what you need')).toHaveValue(/Windowed cake boxes/);
   });
 
+  test('the logo keeps its shape on a narrow phone', async ({ page }) => {
+    // 360px is the commonest Android width, and narrower than the phone size the suite runs at.
+    await page.setViewportSize({ width: 360, height: 640 });
+    for (const path of ['/', '/partners', '/signup']) {
+      await page.goto(path);
+      const logo = page.locator('img[data-wordmark]').filter({ visible: true }).first();
+      await expect(logo).toBeVisible();
+      const shape = await logo.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const box = img.getBoundingClientRect();
+        return { drawn: box.width / box.height, real: img.naturalWidth / img.naturalHeight, fit: getComputedStyle(img).objectFit };
+      });
+      // Either the box has the artwork's own proportions, or the artwork is fitted inside it whole.
+      const squeezed = Math.abs(shape.drawn - shape.real) / shape.real > 0.03 && shape.fit !== 'contain';
+      expect(squeezed, `${path}: logo drawn at ${shape.drawn.toFixed(2)}, artwork is ${shape.real.toFixed(2)}`).toBe(false);
+    }
+  });
+
+  test('the header never squeezes the logo, in English or Taglish, at any desktop width', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse-and-window check; phones are covered by the test above');
+    test.setTimeout(60_000);
+    for (const voice of ['en', 'taglish']) {
+      await page.addInitScript((v) => localStorage.setItem('printair.prefs', JSON.stringify({ voice: v })), voice);
+      await page.goto('/');
+      const header = page.getByRole('banner');
+      await expect(header.getByRole('button', { name: voice === 'en' ? 'Log in' : 'Mag-log in' })).toBeVisible();
+      for (const width of [768, 820, 900, 1024, 1100, 1180, 1280, 1366, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        // The header decides what fits after each resize; give it a frame to do so.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const seen = await header.locator('img[data-wordmark]').evaluate(async (img: HTMLImageElement) => {
+          await img.decode();
+          const box = img.getBoundingClientRect();
+          const row = img.closest('a')!.parentElement!;
+          return {
+            height: Math.round(box.height),
+            shape: box.width / box.height / (img.naturalWidth / img.naturalHeight),
+            spill: row.scrollWidth - row.clientWidth,
+            sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            wrapped: Array.from(row.querySelectorAll('a, button')).filter((el) => el.getBoundingClientRect().height > 48).length,
+          };
+        });
+        const where = `${voice} at ${width}px`;
+        expect(seen.height, `${where}: logo height`).toBe(48);
+        expect(Math.abs(seen.shape - 1), `${where}: logo is ${Math.round(seen.shape * 100)}% of its proper width`).toBeLessThan(0.02);
+        expect(seen.spill, `${where}: header content wider than the header`).toBeLessThanOrEqual(0);
+        expect(seen.sideways, `${where}: page scrolls sideways`).toBeLessThanOrEqual(0);
+        expect(seen.wrapped, `${where}: header labels broken onto two lines`).toBe(0);
+        // The two ways into the directories are the last links to go, and there is room for them from 1024px.
+        if (width >= 1024) await expect(header.getByRole('link', { name: 'Designers' }), where).toBeVisible();
+      }
+    }
+  });
+
   test('partners can be searched, filtered and opened', async ({ page }) => {
     const main = page.getByRole('main');
     await page.goto('/partners');
