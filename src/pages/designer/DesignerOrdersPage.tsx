@@ -166,7 +166,8 @@ function OrderCard({
 
   const canUpload = order.status === 'CONFIRMED' || order.status === 'IN_PROGRESS';
   const latest = deliverables[deliverables.length - 1] ?? null;
-  const awaitingCustomer = latest && !latest.approved && order.status === 'IN_PROGRESS';
+  // Feedback on the latest revision means the customer has answered, so it is the designer's turn again.
+  const awaitingCustomer = latest && !latest.approved && !latest.customer_feedback && order.status === 'IN_PROGRESS';
 
   async function handleUpload(files: FileList | null) {
     const file = files?.[0];

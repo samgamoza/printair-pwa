@@ -53,7 +53,9 @@ const FOREIGN_KEYS: Record<string, string> = {
   request: 'request_id',
 };
 
-let counter = 1000;
+// Starts from the clock, not a fixed number: paying and switching role reload the page while the
+// sample data survives, so a fixed start would hand out ids that are already taken.
+let counter = Date.now();
 const newId = (prefix: string) => `${prefix}-${++counter}`;
 const nowIso = () => new Date().toISOString();
 
@@ -230,6 +232,26 @@ function handleRpc(name: string, args: Row): Response {
         TABLES.projects = TABLES.projects.filter((p) => p !== project);
       } else {
         project.status = name === 'submit_project' ? 'OPEN_FOR_QUOTES' : 'CANCELLED';
+      }
+      // Like the design request below: one opportunity per active partner who prints this category,
+      // so a project posted in the demo reaches someone who can quote it.
+      if (name === 'submit_project') {
+        const already = new Set(TABLES.opportunities.filter((o) => o.project_id === project.id).map((o) => o.partner_id));
+        for (const pc of TABLES.partner_capabilities) {
+          if (pc.category !== project.category || already.has(pc.partner_id)) continue;
+          if (find('partner_profiles', pc.partner_id)?.status !== 'active') continue;
+          TABLES.opportunities.push({
+            id: newId('op'),
+            project_id: project.id,
+            partner_id: pc.partner_id,
+            status: 'NEW',
+            question: null,
+            answer: null,
+            created_at: nowIso(),
+            updated_at: nowIso(),
+          });
+          already.add(pc.partner_id);
+        }
       }
       return json(project);
     }
@@ -598,9 +620,10 @@ function handleStorage(path: string, method: string): Response {
 
 export function installDemoBackend() {
   restoreSnapshot();
-  // Keep the pretend session in step with the chosen role.
-  const role = localStorage.getItem(DEMO_ROLE_KEY);
-  if (role && USERS[role]) localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionFor(USERS[role])));
+  // Keep the pretend session in step with the chosen role, or with whoever signed up in this tab:
+  // without that, a reload turned a new account back into the sample person for its role.
+  const user = currentUser();
+  if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionFor(user)));
   else localStorage.removeItem(STORAGE_KEY);
 
   const realFetch = window.fetch.bind(window);

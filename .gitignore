@@ -1,6 +1,7 @@
 node_modules
 dist
 dev-dist
+e2e/.results
 *.local
 
 # Environment files hold project keys. Only the example is committed.

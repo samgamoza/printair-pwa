@@ -51,7 +51,15 @@ npm run preview          # http://localhost:4175
 npm run check            # lint + typecheck + unit tests + build
 ```
 
-The unit tests cover the client-side validation and the dimensions parser. The backend suites that exercise row-level security, the database functions and the payment flow are in `tests/`; they need Docker and a local Supabase stack, so they run separately:
+The unit tests cover the client-side validation and the dimensions parser.
+
+```bash
+npm run test:e2e         # every screen, form and whole job, clicked through in a real browser
+```
+
+The end-to-end tests in `e2e/` use Playwright against the sample-data mode above, at desktop and phone size, so they need no backend. They take about five minutes; `e2e/README.md` lists what they cover. First time on a machine: `npx playwright install chromium`.
+
+The backend suites that exercise row-level security, the database functions and the payment flow are in `tests/`; they need Docker and a local Supabase stack, so they run separately:
 
 ```bash
 npx supabase start        # then copy API URL, anon key and service_role key into .env
@@ -130,6 +138,7 @@ src/
   pwa/            install prompt, update toast, offline screen, /app entry
 supabase/        backend mirror: migrations, edge functions, config (see supabase/README.md)
 tests/           backend suites (npm run test:backend)
+e2e/             end-to-end tests in a real browser (npm run test:e2e)
 scripts/         make-icons.mjs, seed.mjs
 docs/
   backend/                the website repo's engineering notes

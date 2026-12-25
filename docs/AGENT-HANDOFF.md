@@ -52,6 +52,7 @@ npm run demo        # http://localhost:4180 — fake in-browser backend, role sw
 npm run dev         # real Supabase; needs .env (same two values as the website)
 npm run build && npm run preview   # http://localhost:4175 — the only way to see install / offline / update locally
 npm run check       # lint + typecheck + 76 unit tests + build. Must pass before every commit.
+npm run test:e2e    # Playwright against demo mode (port 4190): whole jobs, every form, every screen, phone + desktop. See e2e/README.md
 npm run icons       # regenerate public/logo-mark.png and all icons from brand/printair-mark-source.png
 npm run seed        # sample data into a LOCAL Supabase stack (needs Docker + `npx supabase start`)
 npm run test:backend   # RLS / database-function / payment suites against a LOCAL stack; tests/local-only.ts refuses anything else
@@ -171,13 +172,13 @@ The owner is non-technical, works from the Claude desktop app on Windows, and re
 ### How changes were verified (repeat this)
 
 1. `npm run check`.
-2. Playwright against `vite preview` (4175) with route mocks: a 45-screen screenshot pass over all roles at phone and desktop widths, failing on any `pageerror` / console error.
-3. Playwright against demo mode (4180): the click-through in §9.
+2. `npm run test:e2e`: the Playwright suite in `e2e/` against demo mode. Every screen for all roles at phone and desktop size, every form, and the whole print and design jobs across accounts, failing on any `pageerror` / console error or sideways scroll. `e2e/README.md` says what it covers and what it cannot.
+3. Click through the changed screens yourself in demo mode (4180), §9.
 4. For PWA changes: manifest parses, service worker activates, offline reload works, **zero Supabase responses in any cache**.
 5. Lighthouse on the production build.
 6. Look at the screenshots yourself before telling the owner it works.
 
-The harness scripts lived in a session scratchpad and are not in the repo. Worth adding as `e2e/` with `playwright-core` as a dev dependency if you have the time — it is the single most useful missing piece of tooling.
+The suite was added on 2026-12-25 (`@playwright/test`, pinned). It runs against demo mode, not `vite preview`, so step 4 is still done by hand. When a screen changes, change its test in the same commit.
 
 ## 11. State at handoff
 
@@ -205,7 +206,6 @@ Friendly layer added 2026-09-20 (§6a): Pip, Taglish voice, Suki status, reorder
 - Error monitoring and privacy-friendly analytics (none today; the privacy page says "no advertising trackers" — keep that true or update it).
 - Gaps inherited from the original: designer "My proposals" list, customer profile editing, partner logo / portfolio / avatars, portfolio captions, print-review names in admin, in-app notifications and web push (phase 2; on iOS push works only for installed apps).
 - Optional: wrap for Google Play as a Trusted Web Activity. The App Store would need a native wrapper.
-- Commit the Playwright harness (§10).
 
 ## 12. Things that already went wrong (so you don't repeat them)
 

@@ -4,6 +4,7 @@ name: CI
 # typechecked, tested, built, audited for vulnerable production dependencies
 # and scanned for committed secrets; the backend suites run against a throwaway
 # local Supabase stack built from supabase/migrations/.
+# The "e2e" job clicks through every screen in a real browser against demo mode.
 #
 # Deploys are a separate step (Cloudflare Workers Builds on main). In the GitHub
 # repository settings, protect `main` and make "check", "backend" and "secrets"
@@ -43,6 +44,28 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ci-placeholder
       - name: Dependency audit (production, high and above)
         run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    # Every screen, form and whole job clicked through in a real browser, against demo mode (the
+    # pretend backend that lives in the page), so this needs no Supabase stack and no secrets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@34e114876b0b11a390b2fc2d8b6ad1e4f4b0b5b7 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Keep traces and screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-results
+          path: e2e/.results
+          retention-days: 7
 
   secrets:
     runs-on: ubuntu-latest
