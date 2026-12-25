@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -53,6 +53,12 @@ export default function PartnerSettingsPage() {
       >
         {say('Sign out', 'Mag-log out')}
       </Button>
+
+      <p className="mt-6 text-center text-sm text-ink-500">
+        <Link to="/delete-account" className="font-bold underline underline-offset-4 hover:text-ink-900">
+          {say('Delete my account', 'I-delete ang account ko')}
+        </Link>
+      </p>
     </div>
   );
 }

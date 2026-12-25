@@ -1,4 +1,4 @@
-import { test, expect, attach, cardWith, daysFromNow, openCreate, startNew, BAD_FILE, PDF } from './fixtures';
+import { test, expect, attach, cardWith, daysFromNow, openAccount, openCreate, startNew, switchRole, BAD_FILE, PDF } from './fixtures';
 
 // Every form, one at a time: what it refuses, and what it saves. A saved value is read back after a
 // reload where the form allows it, so "Saved" on screen is not taken at its word.
@@ -395,6 +395,68 @@ test.describe('Designer forms', () => {
     await attach(page, main.getByRole('button', { name: /Add samples/ }), { ...PDF, name: 'sample.pdf' });
     await main.getByRole('button', { name: 'Remove sample.pdf' }).click();
     await expect(main.getByText(/No samples yet/)).toBeVisible();
+  });
+});
+
+test.describe('Deleting an account', () => {
+  test('a visitor is asked to log in, and stays on the page afterwards', async ({ page }) => {
+    await page.goto('/delete-account');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'hello@printair.ph' })).toHaveAttribute('href', /^mailto:hello@printair\.ph\?subject=/);
+    await main.getByRole('button', { name: 'Log in to continue' }).click();
+    const sheet = page.getByRole('dialog').last();
+    await sheet.getByLabel('Email address').fill('bea@studio.ph');
+    await sheet.getByRole('button', { name: 'Continue' }).click();
+    await sheet.getByLabel('Password', { exact: true }).fill('demo-password');
+    await sheet.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(main.getByText('bea@studio.ph')).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+    await expect(page).toHaveURL(/\/delete-account$/);
+  });
+
+  test.describe('signed in', () => {
+    test.use({ role: 'customer' });
+
+    test('can be requested from the account menu, cancelled, and completed by an admin', async ({ page, isMobile }) => {
+      const main = page.getByRole('main');
+      await page.goto('/dashboard/settings');
+      await expect(main.getByRole('link', { name: 'Delete my account' })).toHaveAttribute('href', '/delete-account');
+      await openAccount(page, isMobile, 'maria@kapekalye.ph');
+      await page.getByRole('dialog').getByRole('button', { name: /^Delete my account/ }).click();
+      await expect(main.getByRole('heading', { level: 1, name: 'Delete your account' })).toBeVisible();
+
+      const ask = main.getByRole('button', { name: 'Delete my account' });
+      const sure = page.getByRole('dialog', { name: 'Ask us to delete this account?' });
+      await ask.click();
+      await sure.getByRole('button', { name: 'Keep my account' }).click();
+      await expect(ask).toBeVisible();
+
+      await main.getByLabel('Why are you leaving? (optional)').fill('Closing the café.');
+      await ask.click();
+      await sure.getByRole('button', { name: 'Yes, delete my account' }).click();
+      await expect(main.getByText(/We received your request on .* within 30 days/)).toBeVisible();
+      await page.reload();
+      await expect(main.getByText(/We received your request/)).toBeVisible();
+
+      await main.getByRole('button', { name: 'Cancel the request' }).click();
+      await expect(page.getByText('Request cancelled. Your account stays.')).toBeVisible();
+      await ask.click();
+      await sure.getByRole('button', { name: 'Yes, delete my account' }).click();
+      await expect(main.getByText(/We received your request/)).toBeVisible();
+
+      await switchRole(page, 'admin');
+      await page.goto('/admin/deletion-requests');
+      const row = main.getByRole('listitem').filter({ hasText: 'maria@kapekalye.ph' });
+      await expect(main.getByRole('listitem').filter({ hasText: 'jun@cebupack.ph' })).toContainText('We have closed the shop.');
+      await row.getByRole('button', { name: 'Mark as completed' }).click();
+      const done = page.getByRole('dialog', { name: 'Mark this request as completed?' });
+      await expect(done.getByRole('button', { name: 'Mark completed' })).toBeDisabled();
+      await done.getByLabel(/^What was done/).fill('Details removed.');
+      await done.getByRole('button', { name: 'Mark completed' }).click();
+      await expect(page.getByText('Request marked completed.')).toBeVisible();
+      await expect(row).toHaveCount(0);
+      await expect(main.getByRole('listitem')).toHaveCount(1);
+    });
   });
 });
 

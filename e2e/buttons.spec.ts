@@ -36,10 +36,11 @@ const MENUS: Record<Role, { email: string; desktop: [string, string][]; phone: [
       ['Quotes', 'Quotes'],
       ['Reviews', 'Reviews'],
       ['Design Reviews', 'Design Reviews'],
+      ['Deletion requests', 'Deletion requests'],
       ['Users', 'Users'],
     ],
     phone: [['Providers', 'Providers'], ['Designers', 'Designer applications'], ['Projects', 'Projects'], ['Users', 'Users']],
-    more: [['Quotes', 'Quotes'], ['Reviews', 'Reviews'], ['Design Reviews', 'Design Reviews']],
+    more: [['Quotes', 'Quotes'], ['Reviews', 'Reviews'], ['Design Reviews', 'Design Reviews'], ['Deletion requests', 'Deletion requests']],
   },
 };
 

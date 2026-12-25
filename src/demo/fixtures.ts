@@ -167,5 +167,9 @@ export const TABLES: Record<string, Row[]> = {
   designer_portfolio_items: [],
   designer_admin_review_queue: reviewQueue,
   partner_admin_review_queue: [],
+  // One person waiting, so the admin's Deletion requests screen has something to show.
+  account_deletion_requests: [
+    { id: 'adr1', user_id: 'u-p3', reason: 'We have closed the shop.', status: 'pending', requested_at: ago(3), resolved_at: null },
+  ],
   print_categories: [],
 };

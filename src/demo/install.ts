@@ -397,6 +397,30 @@ function handleRpc(name: string, args: Row): Response {
       return json(row);
     }
 
+    // Mirrors supabase/migrations/20261225000001_account_deletion_requests.sql.
+    case 'request_account_deletion': {
+      if (!user) return json({ message: 'You need to be signed in to do that.' }, 401);
+      const requests = (TABLES.account_deletion_requests ??= []);
+      let request = requests.find((r) => r.user_id === user.id && r.status === 'pending');
+      if (!request) {
+        request = { id: newId('adr'), user_id: user.id, reason: args.p_reason ?? null, status: 'pending', requested_at: nowIso(), resolved_at: null };
+        requests.push(request);
+      }
+      return json(request);
+    }
+    case 'cancel_account_deletion': {
+      const request = (TABLES.account_deletion_requests ?? []).find((r) => r.user_id === user?.id && r.status === 'pending');
+      if (!request) return json({ message: 'There is no deletion request to cancel.' }, 400);
+      Object.assign(request, { status: 'cancelled', resolved_at: nowIso() });
+      return json(null, 204);
+    }
+    case 'admin_resolve_account_deletion': {
+      const request = find('account_deletion_requests', args.p_request_id);
+      if (!request || request.status !== 'pending') return json({ message: 'That request is no longer waiting.' }, 400);
+      Object.assign(request, { status: 'completed', resolved_at: nowIso(), resolution_note: args.p_note });
+      return json(null, 204);
+    }
+
     case 'admin_set_account_status': {
       const profile = find('profiles', args.p_user_id);
       if (profile) profile.status = args.p_status;

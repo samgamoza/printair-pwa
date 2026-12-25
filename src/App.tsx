@@ -21,6 +21,7 @@ const DesignerOpportunityDetailPage = lazy(() => import('@/pages/designer/Design
 const DesignerOrdersPage = lazy(() => import('@/pages/designer/DesignerOrdersPage'));
 const DesignerProfilePage = lazy(() => import('@/pages/designer/DesignerProfilePage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
+const DeleteAccountPage = lazy(() => import('@/pages/DeleteAccountPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const SignUpPage = lazy(() => import('@/pages/SignUpPage'));
 const MockCheckoutPage = lazy(() => import('@/pages/checkout/MockCheckoutPage'));
@@ -53,6 +54,7 @@ const AdminProjectsPage = lazy(() => import('@/pages/admin/AdminProjectsPage'));
 const AdminQuotesPage = lazy(() => import('@/pages/admin/AdminQuotesPage'));
 const AdminReviewsPage = lazy(() => import('@/pages/admin/AdminReviewsPage'));
 const AdminDesignReviewsPage = lazy(() => import('@/pages/admin/AdminDesignReviewsPage'));
+const AdminDeletionRequestsPage = lazy(() => import('@/pages/admin/AdminDeletionRequestsPage'));
 /**
  * design.guma.one is the designer front door.
  *
@@ -119,6 +121,8 @@ export default function App() {
           <Route path="/offline" element={<OfflinePage />} />
           <Route path="/privacy" element={<LegalPage doc="privacy" />} />
           <Route path="/terms" element={<LegalPage doc="terms" />} />
+          {/* Also the public address Google Play lists for deleting an account. */}
+          <Route path="/delete-account" element={<DeleteAccountPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           {/* Signing up has its own address, apart from the sign-in sheet. */}
           <Route path="/signup" element={<SignUpPage />} />
@@ -193,6 +197,7 @@ export default function App() {
             <Route path="quotes" element={<AdminQuotesPage />} />
             <Route path="reviews" element={<AdminReviewsPage />} />
             <Route path="design-reviews" element={<AdminDesignReviewsPage />} />
+            <Route path="deletion-requests" element={<AdminDeletionRequestsPage />} />
           </Route>
 
           <Route path="*" element={<LandingPage />} />

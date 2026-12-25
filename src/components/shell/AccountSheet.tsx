@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
-import { Building2, ChevronRight, Download, Gift, KeyRound, Languages, LayoutDashboard, LifeBuoy, LogIn, LogOut, Moon, Palette, Printer, UserPlus, Volume2 } from 'lucide-react';
+import { Building2, ChevronRight, Download, Gift, KeyRound, Languages, LayoutDashboard, LifeBuoy, LogIn, LogOut, Moon, Palette, Printer, UserPlus, UserX, Volume2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROLE_HOME, ROLE_DASHBOARD_LABEL } from '@/routes/roles';
 import { requestPasswordReset } from '@/lib/api/auth';
@@ -246,6 +246,15 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
               }}
             />
             <Toggle icon={Moon} label="Dark mode" detail="Beta" on={prefs.theme === 'dark'} onChange={(on) => setPref('theme', on ? 'dark' : 'light')} />
+            {session && (
+              // Google Play asks for this to be reachable from inside the app, for every kind of account.
+              <Row
+                icon={UserX}
+                label={say('Delete my account', 'I-delete ang account ko')}
+                detail={say('Ask us to remove your account and details', 'Hilinging alisin ang account at details mo')}
+                onClick={() => go('/delete-account')}
+              />
+            )}
             {session && (
               <Row
                 icon={LogOut}

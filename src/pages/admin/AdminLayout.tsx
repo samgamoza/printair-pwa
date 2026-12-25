@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Users, Building2, FolderKanban, FileText, Star, Palette, MessageSquare } from 'lucide-react';
+import { Users, Building2, FolderKanban, FileText, Star, Palette, MessageSquare, UserX } from 'lucide-react';
 import { AppShell, type ShellNavItem } from '@/components/shell/AppShell';
 import { PageLoader } from '@/components/ui/states';
 
@@ -16,6 +16,8 @@ const NAV: ShellNavItem[] = [
   // Design reviews are a separate table with their own moderation RPC, so they
   // need their own page rather than a filter on the one above.
   { to: '/admin/design-reviews', label: 'Design Reviews', short: 'Design rev.', icon: MessageSquare },
+  // People who used "Delete my account". A queue, like Designers.
+  { to: '/admin/deletion-requests', label: 'Deletion requests', short: 'Deletions', icon: UserX },
 ];
 
 export default function AdminLayout() {

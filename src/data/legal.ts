@@ -17,6 +17,11 @@ export const LEGAL = {
   address: '',
   /** Where privacy requests and questions go. */
   email: 'hello@printair.ph', // the address the website's footer already publishes — confirm it is the right one for privacy requests
+  /**
+   * How many days PrintAir takes to carry out a "delete my account" request. Shown on
+   * /delete-account and in the confirmation. A promise to customers: change it only to what you will keep.
+   */
+  deletionDays: 30,
   /** Shown as "Last updated". */
   updated: 'September 2026',
   /**

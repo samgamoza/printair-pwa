@@ -12,6 +12,7 @@ const ROUTES: { role: Role | null; pages: [path: string, heading: string | RegEx
       ['/offline', "You're offline"],
       ['/privacy', /Privacy/],
       ['/terms', /Terms/],
+      ['/delete-account', 'Delete your account'],
       ['/signup', 'Create your account'],
       ['/reset-password', 'This link is invalid or has expired.'],
       ['/partners', 'Manufacturing Partners'],
@@ -73,6 +74,7 @@ const ROUTES: { role: Role | null; pages: [path: string, heading: string | RegEx
       ['/admin/quotes', 'Quotes'],
       ['/admin/reviews', 'Reviews'],
       ['/admin/design-reviews', 'Design Reviews'],
+      ['/admin/deletion-requests', 'Deletion requests'],
     ],
   },
 ];

@@ -114,7 +114,11 @@ const PRIVACY: Section[] = [
     body: (
       <p>
         For as long as your account is open, and afterwards only as long as the law requires, for example for payment and tax records. You
-        can ask us to delete your account at any time.
+        can ask us to delete your account at any time, from the account menu in the app or on the{' '}
+        <Link to="/delete-account" className="font-bold text-magenta-700 underline">
+          Delete your account
+        </Link>{' '}
+        page.
       </p>
     ),
   },
