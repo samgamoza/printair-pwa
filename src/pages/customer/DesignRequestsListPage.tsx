@@ -92,12 +92,12 @@ export default function DesignRequestsListPage() {
       );
       setProposalCounts(counts);
     } catch (e) {
-      setError(e instanceof Error ? e.message : say('Could not load your design requests.', 'Hindi ma-load ang design requests mo.'));
+      setError(e instanceof Error ? e.message : 'Could not load your design requests.');
     } finally {
       // Always clears: without this a thrown fetch left the page spinning forever.
       setLoading(false);
     }
-  }, [profile, say]);
+  }, [profile]);
 
   // `version` bumps when the design request builder closes, so a new or saved request shows up at once.
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function DesignRequestsListPage() {
         {loading ? (
           <SkeletonList rows={4} />
         ) : error ? (
-          <ErrorState title={say("Couldn't load your design requests", 'Hindi ma-load ang design requests mo')} message={sayMsg(error)} onRetry={load} />
+          <ErrorState title={say("Couldn't load your design requests", 'Hindi ma-load ang design requests mo')} message={error === 'Could not load your design requests.' ? say(error, 'Hindi ma-load ang design requests mo.') : sayMsg(error)} onRetry={load} />
         ) : filtered.length === 0 ? (
           requests.length === 0 ? (
             <EmptyState pip

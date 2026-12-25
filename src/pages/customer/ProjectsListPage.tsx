@@ -85,12 +85,12 @@ export default function ProjectsListPage() {
       );
       setQuoteCounts(counts);
     } catch (e) {
-      setError(e instanceof Error ? e.message : say('Could not load your projects.', 'Hindi ma-load ang projects mo.'));
+      setError(e instanceof Error ? e.message : 'Could not load your projects.');
     } finally {
       // Always clears: without this a thrown fetch left the page spinning forever.
       setLoading(false);
     }
-  }, [profile, say]);
+  }, [profile]);
 
   // `version` bumps when the project builder closes, so a new or saved project shows up at once.
   useEffect(() => {
@@ -136,7 +136,7 @@ export default function ProjectsListPage() {
         {loading ? (
           <SkeletonList rows={4} />
         ) : error ? (
-          <ErrorState title={say("Couldn't load your projects", 'Hindi ma-load ang projects mo')} message={sayMsg(error)} onRetry={load} />
+          <ErrorState title={say("Couldn't load your projects", 'Hindi ma-load ang projects mo')} message={error === 'Could not load your projects.' ? say(error, 'Hindi ma-load ang projects mo.') : sayMsg(error)} onRetry={load} />
         ) : filtered.length === 0 ? (
           projects.length === 0 ? (
             <EmptyState pip

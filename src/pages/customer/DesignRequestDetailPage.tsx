@@ -95,7 +95,7 @@ export default function DesignRequestDetailPage() {
     } catch (e) {
       // Without this the page sat on "Loading request…" forever, because
       // `request` stays undefined when the fetch throws.
-      setLoadError(e instanceof Error ? e.message : say('Could not load this design request.', 'Hindi ma-load ang design request na ito.'));
+      setLoadError(e instanceof Error ? e.message : 'Could not load this design request.');
       setRequest(null);
       return;
     }
@@ -124,7 +124,7 @@ export default function DesignRequestDetailPage() {
         }
       }
     }
-  }, [id, say]);
+  }, [id]);
 
   useEffect(() => {
     load();
@@ -138,7 +138,7 @@ export default function DesignRequestDetailPage() {
         <>
           <ErrorState
             title={say("Couldn't load this design request", 'Hindi ma-load ang design request na ito')}
-            message={sayMsg(loadError)}
+            message={loadError === 'Could not load this design request.' ? say(loadError, 'Hindi ma-load ang design request na ito.') : sayMsg(loadError)}
             onRetry={() => { setLoadError(null); setRequest(undefined); load(); }}
           />
           <div className="mt-4 flex justify-center">
