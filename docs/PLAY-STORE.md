@@ -36,7 +36,8 @@ throwaway key and that build were deleted. **It has not been installed on a real
 
 1. **Backend and site are live and in step (done 2026-12-26).** The live database has all 21
    changes in `supabase/migrations/`, the four edge functions are the ones in this repo, and
-   `https://printair.guma.one` serves `main` at `01b7104`. A copy of the data and structure
+   `https://printair.guma.one` was last published on 2026-12-27 from `main` at `fdc4933` (site
+   only; no backend change since `01b7104`). A copy of the data and structure
    from just before the change is in `D:\All Apps\printair-backups` (outside this repo; it
    holds account details, so keep it private).
 
