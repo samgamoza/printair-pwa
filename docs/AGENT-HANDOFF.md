@@ -190,7 +190,7 @@ Backend mirrored into this repo on 2026-09-20 (34 files from `printair_claude` @
 
 Friendly layer added 2026-09-20 (§6a): Pip, Taglish voice, Suki status, reorder, season kits, budget field, product mockup, pay-with chips, share card, "ask someone's opinion", invite, top-rated partners, delivery-style order progress, sounds and confetti, dark mode (Beta). The same pass fixed a sideways-scroll bug on the three detail pages on phones (grid children needed `min-w-0`).
 
-**Not deployed yet.** `origin` is `https://github.com/samgamoza/printair-pwa.git`; the owner pushes with `Push to GitHub.bat` (agents have no credentials and must not ask for them).
+**Live since 2026-12-26** at `https://printair.guma.one`, with the backend in step (all 21 migrations, four edge functions). `origin` is `https://github.com/samgamoza/printair-pwa.git`. Pushing to GitHub does **not** publish the site: it goes live by `npm run build` then `npx wrangler deploy` from the owner's computer (`docs/PLAY-STORE.md`, Step 1, has the detail and what is still open: PayMongo keys). Never type or ask for credentials; use the logins already on the machine only when the owner has asked for a deploy.
 
 ### Open — needs the owner
 

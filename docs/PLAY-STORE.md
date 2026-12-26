@@ -34,41 +34,50 @@ throwaway key and that build were deleted. **It has not been installed on a real
 
 ## Step 1. Before anything is uploaded
 
-1. **Bring the live backend up to date, then push. In that order.** Checked on 2026-12-25: the
-   live database is still as it was in August. It has none of the security changes (P1 to P4,
-   `docs/SECURITY-P*-NOTES.md`) and not the account deletion change. The code on `main` calls
-   database functions those add, so **pushing first would break the live site** for partners,
-   designers, admins, and for customers choosing a quotation. It also means the holes the
-   October security audit found are still open on the live site until this is done.
+1. **Backend and site are live and in step (done 2026-12-26).** The live database has all 21
+   changes in `supabase/migrations/`, the four edge functions are the ones in this repo, and
+   `https://printair.guma.one` serves `main` at `01b7104`. A copy of the data and structure
+   from just before the change is in `D:\All Apps\printair-backups` (outside this repo; it
+   holds account details, so keep it private).
 
-   Do these in one sitting, at a quiet hour, by whoever holds the Supabase login:
+   **How the site is really published.** Not by pushing to GitHub. The live address belongs to
+   the Cloudflare account that `wrangler` is signed in to on the owner's computer, and the site
+   goes live by a direct upload from there:
 
-   1. **CI green first.** Push to a side branch (not `main`) and wait for all four CI jobs. The
-      `backend` job is the only place the database changes are tested against a real database.
-   2. **Database.** From this folder, `npx supabase link` to the live project, then
-      `npx supabase db push`. It applies, in order: security P1, P2, P3, P4, then account
-      deletion requests. (Or paste each file from `supabase/migrations/`, oldest first from
-      `20261008000001`, into the Supabase SQL editor.)
-   3. **Edge functions.** `npx supabase functions deploy chat-assistant create-booking-checkout paymongo-webhook send-notifications`.
-      The new functions only answer the site named in the `SITE_URL` secret, so set it to
-      `https://printair.guma.one` **before** deploying them
-      (`npx supabase secrets set SITE_URL=https://printair.guma.one`), or checkout and the
-      assistant stop working in the app. After this the old website can no longer call them.
-   4. **Site.** Run `Push to GitHub.bat` straight away. Between steps 2 and 4 the old site is
-      talking to the new database and some of its screens may show errors, which is why this
-      is done in one go.
-   5. **Check.** Open `https://printair.guma.one/delete-account`, log in as a partner and open
-      Business Profile, and as a customer open a project with quotations. The Android icon is
-      copied from the live site when the app is built, so the new logo must be live before Step 2.
+   ```
+   npm run check
+   npm run build          (uses .env.production, which points at the live backend)
+   npx wrangler deploy
+   ```
 
-   In GitHub, protect `main` so a failed CI stops a deploy (`docs/SECURITY-P4-NOTES.md`); today
-   it does not.
+   `npx wrangler rollback` puts the previous version back. A different Cloudflare account is
+   connected to the GitHub repo; its build runs on every push and its publish step fails on
+   `main`, because it does not own the address. Either reconnect GitHub to the right Cloudflare
+   account (dashboard, owner) or disconnect the stale one so the red mark stops appearing.
+
+   **Order when the backend changes again:** CI green on a side branch, then
+   `npx supabase db push`, then `npx supabase functions deploy chat-assistant create-booking-checkout paymongo-webhook send-notifications --use-api`,
+   then publish the site, in one sitting. The `SITE_URL` secret is already
+   `https://printair.guma.one`; the functions only answer that address.
+
+   **Still open on the live backend, for the owner:**
+
+   - **PayMongo keys.** The live project has `PAYMONGO_MOCK=true` and no PayMongo keys. Since
+     security P1 a hosted project refuses pretend payments, so "Pay the platform fee" shows an
+     error until `PAYMONGO_SECRET_KEY` and `PAYMONGO_WEBHOOK_SECRET` are set in Supabase
+     (test-mode keys are enough for the closed test). The beta cannot complete an order without them.
+   - **Admin account: done 2026-12-26.** One account is the admin. It approves new printing
+     partners and designers under `/admin` and handles `/admin/deletion-requests`. Another is
+     made the same way: the person signs up on the site, then `app_metadata.role = "admin"` is
+     set on that user (only the service role can).
+
+   In GitHub, protect `main` so a failed CI blocks a merge (`docs/SECURITY-P4-NOTES.md`).
 2. **Finish the legal pages.** Google requires a privacy policy link. Fill in
    `src/data/legal.ts` (registered name, address, refund rule), have `/privacy`, `/terms` and the
    wording on `/delete-account` checked by someone qualified, then set `reviewed: true`. Until
    then both pages say "Draft". `deletionDays: 30` in that file is a promise to customers.
-3. **"Delete my account" before the database change is live** still works, by opening an email
-   to `hello@printair.ph` instead of recording the request.
+3. **"Delete my account"** now records the request in the database. If that ever fails it falls
+   back to opening an email to `hello@printair.ph`.
 4. **Open a Google Play developer account** if there isn't one (one-off US$25, identity check
    that can take several days: start early).
 
