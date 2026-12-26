@@ -93,9 +93,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A fixed version, not `latest`: `latest` is looked up through GitHub's API on every run, and
+      # that lookup fails when the API is rate limited (it failed a run on 2026-12-26 before any
+      # test had started). A fixed version is downloaded directly. 3.8.0 is what `latest` meant on
+      # the runs that passed; raise it on purpose, with a green run on a side branch.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       # The payment functions refuse to run without either a real PayMongo key or the mock switch
       # (honoured only on a local stack, security P1), and without knowing the site's address.
       # The file is read by `supabase start`.
