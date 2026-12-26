@@ -246,9 +246,9 @@ test.describe('Customer forms', () => {
     await page.getByRole('main').getByRole('button', { name: 'Send password reset link' }).click();
     await expect(page.getByRole('main').getByRole('button', { name: 'Reset link sent' })).toBeDisabled();
     await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: /Bring your idea/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Get your printing done/ })).toBeVisible();
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { level: 1, name: /Bring your idea/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Get your printing done/ })).toBeVisible();
   });
 });
 

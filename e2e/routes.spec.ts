@@ -7,7 +7,7 @@ const ROUTES: { role: Role | null; pages: [path: string, heading: string | RegEx
   {
     role: null,
     pages: [
-      ['/', /Bring your idea/],
+      ['/', /Get your printing done/],
       ['/design', /Design work that ends in something printed/],
       ['/offline', "You're offline"],
       ['/privacy', /Privacy/],
@@ -19,7 +19,7 @@ const ROUTES: { role: Role | null; pages: [path: string, heading: string | RegEx
       ['/partners/pp1', 'Manila Offset Press'],
       ['/designers', 'Designers'],
       ['/designers/dp1', 'Bea Villanueva'],
-      ['/nothing-here', /Bring your idea/],
+      ['/nothing-here', /Get your printing done/],
     ],
   },
   {

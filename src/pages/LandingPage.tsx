@@ -195,16 +195,16 @@ export default function LandingPage() {
                 <ColorBar /> {say('Your AI printing partner · Philippines', 'Ang AI printing partner mo · Pilipinas')}
               </p>
               <h1 className="mt-5 text-balance text-[2.9rem] leading-[0.98] text-ink-950 sm:text-6xl lg:text-7xl">
-                {say('Bring your idea. We\'ll work out the', 'Dalhin ang idea mo. Kami na ang bahala sa')}{' '}
+                {say('Get your printing done without leaving your', 'Ipa-print ang kailangan mo nang hindi umaalis sa')}{' '}
                 <span className="relative inline-block whitespace-nowrap">
                   <span className="absolute inset-x-[-0.12em] bottom-[0.06em] top-[0.42em] -rotate-1 rounded-lg bg-sun-300" aria-hidden="true" />
-                  <span className="relative">{say('printing.', 'printing.')}</span>
+                  <span className="relative">{say('business.', 'business mo.')}</span>
                 </span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-ink-600">
                 {say(
-                  'PrintAir guides you from business idea to professionally manufactured print products — with intelligent recommendations and trusted production partners at every step.',
-                  'Gagabayan ka ng PrintAir mula business idea hanggang sa propesyonal na print products — may matalinong recommendations at trusted production partners sa bawat hakbang.',
+                  'Post the job from your phone at any hour. Philippine print shops send you quotations. Pick one and track it until it\'s delivered.',
+                  'I-post ang job mula sa phone mo, kahit anong oras. Magpapadala ng quotations ang mga print shop sa Pilipinas. Pumili ng isa at i-track hanggang ma-deliver.',
                 )}
               </p>
               {/* No buttons here on purpose: the two doors directly below are the hero's call to action.

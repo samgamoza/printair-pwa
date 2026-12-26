@@ -208,7 +208,7 @@ test.describe('For a visitor', () => {
       const [path, hash] = href.split('#');
       // Unknown addresses fall back to the front page, so a wrong link shows up as its heading.
       await page.goto(href);
-      const front = page.getByRole('heading', { level: 1, name: /Bring your idea/ });
+      const front = page.getByRole('heading', { level: 1, name: /Get your printing done/ });
       if (path === '/') await expect(front, href).toBeVisible();
       else {
         await expect(page.getByRole('heading', { level: 1 }).first(), href).toBeVisible();

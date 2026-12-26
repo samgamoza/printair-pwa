@@ -27,7 +27,7 @@ import { getProjectQuestions, answerClarificationQuestion, type OpportunityQuest
 import { selectQuote, getOrderByProject, getOrderEvents, type OrderRow, type OrderStatusEventRow } from '@/lib/api/orders';
 import { getReviewByOrder, type ReviewRow } from '@/lib/api/reviews';
 import { createBookingCheckout, getBookingPayment, type BookingPaymentRow } from '@/lib/api/payments';
-import { formatPHP } from '@/lib/pricing';
+import { BOOKING_FEE_PCT, estimateBookingFee, formatPHP } from '@/lib/pricing';
 import { formatDate, peso } from '@/lib/format';
 import { validateProjectForSubmit, projectIsEditable, type OrderStatus, type ProjectStatus } from '@/lib/validation';
 import { categoryNameFor } from '@/data/catalog';
@@ -169,9 +169,21 @@ export default function ProjectDetailPage() {
   }
 
   async function handleChoose(quoteId: string) {
+    // Say what choosing costs before it is final: the fee, who the job price goes to, and that the
+    // other quotations close.
+    const chosen = quotes.find((q) => q.id === quoteId);
+    const price = chosen ? peso(chosen.total_price) : null;
+    const fee = chosen ? formatPHP(estimateBookingFee(Number(chosen.total_price))) : null;
+    const closes = say('Other quotations will no longer be available.', 'Hindi na available ang ibang quotations.');
     const ok = await confirm({
       title: say('Choose this printing partner?', 'Piliin ang printing partner na ito?'),
-      body: say('Other quotations will no longer be available.', 'Hindi na available ang ibang quotations.'),
+      body:
+        price && fee
+          ? say(
+              `You'll pay PrintAir's ${fee} platform fee (${BOOKING_FEE_PCT}%) online to confirm the order. The ${price} job price is paid directly to the printing partner. ${closes}`,
+              `Babayaran mo online ang ${fee} platform fee ng PrintAir (${BOOKING_FEE_PCT}%) para ma-confirm ang order. Ang ${price} na presyo ng job ay direkta mong babayaran sa printing partner. ${closes}`,
+            )
+          : closes,
       confirmLabel: say('Choose this provider', 'Piliin ang provider na ito'),
       cancelLabel: say('Never mind', 'Huwag na'),
     });
@@ -573,6 +585,14 @@ function QuoteComparison({
               </div>
               <p className="shrink-0 font-display text-2xl font-extrabold text-ink-950">{peso(q.total_price)}</p>
             </div>
+            {/* The fee is part of what choosing this quotation costs, so it is shown before the choice,
+                not first on the pay card afterwards. */}
+            <p className="mt-1 text-right text-sm font-medium text-ink-600">
+              {say(
+                `+ ${formatPHP(estimateBookingFee(Number(q.total_price)))} PrintAir platform fee (${BOOKING_FEE_PCT}%)`,
+                `+ ${formatPHP(estimateBookingFee(Number(q.total_price)))} platform fee ng PrintAir (${BOOKING_FEE_PCT}%)`,
+              )}
+            </p>
 
             {(Number(q.total_price) === lowest || Number(q.turnaround_days) === fastest) && (
               <div className="mt-3 flex flex-wrap gap-1.5">

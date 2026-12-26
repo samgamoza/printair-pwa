@@ -77,8 +77,11 @@ test.describe('A print job', () => {
       await main.getByRole('link', { name: new RegExp(title) }).click();
       await expect(main.getByText('₱8,000')).toBeVisible();
       await expect(main.getByText(/Lamination is included/)).toBeVisible();
+      // The fee is shown before the choice is final: on the quotation, then in the prompt.
+      await expect(main.getByText('+ ₱400.00 PrintAir platform fee (5%)')).toBeVisible();
       await main.getByRole('button', { name: 'Choose this provider' }).click();
       const sure = page.getByRole('dialog', { name: 'Choose this printing partner?' });
+      await expect(sure.getByText(/₱400\.00 platform fee \(5%\).*₱8,000 job price is paid directly/)).toBeVisible();
       await sure.getByRole('button', { name: 'Choose this provider' }).click();
       // The platform fee is 5% of the job price.
       await expect(main.getByText('₱400.00')).toBeVisible();
